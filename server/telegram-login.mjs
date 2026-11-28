@@ -9,6 +9,7 @@ import { StringSession } from 'telegram/sessions/index.js'
 
 const id = Number(process.env.GLOZ_TELEGRAM_API_ID), hash = process.env.GLOZ_TELEGRAM_API_HASH
 if (!id || !hash) { console.log('Set GLOZ_TELEGRAM_API_ID and GLOZ_TELEGRAM_API_HASH first (my.telegram.org, API development tools).'); process.exit(1) }
+let failed = 0
 const rl = createInterface({ input: process.stdin, output: process.stdout })
 const client = new TelegramClient(new StringSession(''), id, hash, { connectionRetries: 5 })
 client.setLogLevel?.('error')
@@ -16,7 +17,8 @@ await client.start({
   phoneNumber: () => rl.question('Phone number (with country code): '),
   phoneCode: () => rl.question('Code from Telegram: '),
   password: () => rl.question('Two-step password (empty if none): '),
-  onError: e => console.log('Telegram said:', e.message),
+  // Three failures in a row (a wrong code, or the terminal no longer giving input) end the run instead of asking for ever.
+  onError: e => { console.log('Telegram said:', e.message); if (++failed >= 3) { console.log('Stopped after three failures. Run it again for a new code.'); process.exit(1) } },
 })
 appendFileSync('.env', `\nGLOZ_TELEGRAM_SESSION=${client.session.save()}\n`)
 console.log('Telegram account connected. The session is saved in .env (not printed).')
