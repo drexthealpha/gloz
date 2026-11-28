@@ -10,4 +10,5 @@ COPY shared ./shared
 # Speech goes to a hosted Whisper (OpenAI or NEAR AI) instead of the 700 MB local model, so 512 MB is enough.
 ENV PORT=8080 GLOZ_DATA=/data GLOZ_STT_LOCAL=0
 EXPOSE 8080
-CMD ["node", "server/index.mjs"]
+# Keys can also come from a .env kept in Render's Secret Files (/etc/secrets/.env); it is never in the image or the repo.
+CMD ["node", "--env-file-if-exists=/etc/secrets/.env", "server/index.mjs"]
