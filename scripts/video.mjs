@@ -74,17 +74,20 @@ try {
     let shown = (await stats()).shown
     async function nextMessage(what) {
       ask(what)
-      for (let i = 0; i < 120; i++) { const n = (await stats()).shown; if (n > shown) { shown = n; await sleep(1500); return newest() } await sleep(1000) }
+      for (let i = 0; i < 300; i++) { const n = (await stats()).shown; if (n > shown) { shown = n; await sleep(1500); return newest() } await sleep(1000) }
       throw new Error(`no message arrived for: ${what}`)
     }
+    // Voice: the wearer holds, says a few words into the microphone (the simulator listens on this computer's own),
+    // lets go, and Claude writes a new reply from them; it still waits for the tap.
+    const voice = () => scene('Hold and say a few words: Claude writes a new reply from them. It still waits for your tap.', 8000, async () => {
+      await input('long_press'); ask('SPEAK NOW into the microphone, for example: "say yes, three pm"'); await sleep(12000); await input('long_press_release')
+    })
+    // --voice: only the voice scene, on one real message, to splice into a take already recorded.
+    if (process.argv.includes('--voice')) { await nextMessage('post one Discord message (any text)'); await voice() } else {
     const a1 = await nextMessage('send one Telegram message to the wearer')
     await scene(`A real ${a1} message arrives with its reply drafted by Claude: nothing to press yet.`, 6000)
     await scene('Double tap: the next of three drafts.', 5000, () => input('double_click'))
-    // Voice: the wearer holds, says a few words into the microphone (the simulator listens on this computer's own),
-    // lets go, and Claude writes a new reply from them; it still waits for the tap.
-    await scene('Hold and say a few words: Claude writes a new reply from them. It still waits for your tap.', 9000, async () => {
-      await input('long_press'); ask('SPEAK NOW into the microphone, for example: "say yes, three pm"'); await sleep(5000); await input('long_press_release')
-    })
+    await voice()
     await scene(`Tap: it goes out in the same ${a1} chat; for 2 s, swipe up takes it back.`, 6000, () => input('click'))
     const a2 = await nextMessage('send one Slack message in the picked channel')
     await scene(`${a2}: the next message, drafted in the language it was written in.`, 6000)
@@ -97,6 +100,7 @@ try {
     // Filmed until the saved reply is confirmed delivered by the server that came back (at most 75 s).
     await scene('The link is back: the saved reply goes out by itself.', 3000, async () => { be = backend(); for (let i = 0; i < 75; i++) { if ((await stats()).delivered > 0) break; await sleep(1000) } })
     await scene('Double tap at home: Gloz closes.', 4000, () => input('double_click'))
+    }
   } else {
   await scene('A new message on the glasses. Plain G2 text drops Arabic; Gloz draws it, one line at a time.', 7000)
   await scene('Tap: the reply an AI drafted, shown in your language.', 4500, () => input('click'))

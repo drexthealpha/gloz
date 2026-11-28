@@ -1,4 +1,4 @@
 {
- "seconds": 63,
- "measured": "ffprobe on out/gloz-demo.mp4"
+ "seconds": 79,
+ "measured": "ffprobe on app/demo-public/gloz-demo.mp4 (the live take plus its voice scene, joined with ffmpeg concat)"
 }
