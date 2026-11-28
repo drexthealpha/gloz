@@ -95,7 +95,7 @@ export function slack() {
   const channels = list(env.GLOZ_SLACK_CHANNELS)
   const since = {}
   const names = {}
-  // The wearer's own Slack id: their own messages, and the replies Gloz sends with their token, never come back as new.
+  // The wearer's own Slack id: their own messages, and the replies Gloz sends with their token, are never read as new ones.
   let me
   async function self() { if (me === undefined) { try { me = (await getJSON('https://slack.com/api/auth.test', { headers: h })).user_id || null } catch { return null } } return me }
   async function who(id) {
