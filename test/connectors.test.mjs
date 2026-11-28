@@ -60,6 +60,22 @@ test('Slack: the first read sets the starting point, then new messages come with
   assert.deepEqual(JSON.parse(calls.at(-1).opts.body).metadata, { event_type: 'gloz_reply', event_payload: { written_by: 'ai' } })
 })
 
+test('Slack: the wearer\'s own messages, and the replies Gloz sends with their token, never come back as new ones', async () => {
+  process.env.GLOZ_SLACK_TOKEN = 'x'
+  process.env.GLOZ_SLACK_CHANNELS = 'C1'
+  let round = 0
+  replies = [
+    { match: 'auth.test', body: { ok: true, user_id: 'UME' } },
+    { match: 'conversations.history', body: () => (round++ === 0 ? { ok: true, messages: [{ ts: '100.1', text: 'old', user: 'U1' }] } : { ok: true, messages: [{ ts: '102.1', text: 'On it.', user: 'UME' }, { ts: '101.1', text: 'new one', user: 'U1' }] }) },
+    { match: 'users.info', body: { ok: true, user: { real_name: 'Sam Lee' } } },
+  ]
+  const { slack } = await load()
+  const c = slack()
+  await c.poll()
+  const msgs = await c.poll()
+  assert.deepEqual(msgs.map(m => m.text), ['new one'])
+})
+
 test('Discord: skips bots, replies with a reference to the message', async () => {
   process.env.GLOZ_DISCORD_BOT_TOKEN = 'x'
   process.env.GLOZ_DISCORD_CHANNELS = '42'

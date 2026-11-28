@@ -95,6 +95,9 @@ export function slack() {
   const channels = list(env.GLOZ_SLACK_CHANNELS)
   const since = {}
   const names = {}
+  // The wearer's own Slack id: their own messages, and the replies Gloz sends with their token, never come back as new.
+  let me
+  async function self() { if (me === undefined) { try { me = (await getJSON('https://slack.com/api/auth.test', { headers: h })).user_id || null } catch { return null } } return me }
   async function who(id) {
     if (!names[id]) { try { const j = await getJSON(`https://slack.com/api/users.info?user=${id}`, { headers: h }); names[id] = j.user?.real_name || j.user?.name || id } catch { names[id] = id } }
     return names[id]
@@ -103,6 +106,7 @@ export function slack() {
     name: 'slack',
     async poll() {
       const out = []
+      const mine = await self()
       for (const ch of channels) {
         const j = await getJSON(`https://slack.com/api/conversations.history?channel=${ch}&limit=20${since[ch] ? `&oldest=${since[ch]}` : ''}`, { headers: h })
         if (!j.ok) throw new Error(`slack ${j.error}`)
@@ -110,7 +114,7 @@ export function slack() {
         let max = since[ch] || '0'
         for (const m of j.messages || []) {
           if (Number(m.ts) > Number(max)) max = m.ts
-          if (first || !m.text || m.subtype) continue   // the first read only sets the starting point
+          if (first || !m.text || m.subtype || (mine && m.user === mine)) continue   // the first read only sets the starting point
           out.push({ id: `slack:${ch}:${m.ts}`, source: 'slack', chat: ch, from: await who(m.user), text: m.text, at: Number(m.ts) * 1000, ref: { ch, ts: m.thread_ts || m.ts } })
         }
         since[ch] = max
