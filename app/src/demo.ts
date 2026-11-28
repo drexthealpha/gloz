@@ -117,8 +117,14 @@ async function liveDraft(from: string, chat: string, text: string, ask = '') {
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
   const j = await r.json()
   if (j.by !== 'ai') throw new Error('no AI on the server')
-  keyNote('Replies are written live by Claude on the Gloz server; no key is in this page.')
+  keyNote('Each message arrives with a reply Claude drafted ahead of time; what you say becomes a reply live, by Claude on the Gloz server. No key is in this page.')
   return { text: String(j.text), gloss: j.gloss, lang: j.lang, by: 'ai' as const, ...(Array.isArray(j.alts) && !ask ? { alts: j.alts } : {}) }
+}
+
+// The reply each sample message arrives with: written by Claude ahead of time under Gloz's own draft rules
+// (scripts/demo-drafts.mjs), or the holding reply. What the visitor says is turned into a reply live (liveDraft).
+function preDraft(m: any): Draft & { lang?: string } {
+  return m.draft ? { text: m.draft, gloss: m.gloss, lang: m.draftLang, by: 'ai' as const, alts: (demoAlts as Record<string, { text: string; gloss?: string }[]>)[m.id] } : { text: m.holding, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, lang: m.lang, by: 'default' as const }
 }
 
 class DemoApi implements Api {
@@ -132,18 +138,14 @@ class DemoApi implements Api {
   async pair() { return 'demo' }
   async inbox(after: number) {
     if (!this.online) throw new Error('offline')
-    return { msgs: after ? [] : (samples as unknown as Msg[]).map((m, i) => ({ ...m, at: Date.now() - i * 60000 })), after: 1 }
+    // Each message comes with its reply already drafted, as on the glasses: nothing to wait for, nothing that changes on screen.
+    return { msgs: after ? [] : (samples as any[]).map((m, i) => { const d = preDraft(m); this.glosses[m.id] = d.gloss; return { ...m, draft: d, at: Date.now() - i * 60000 } }) as unknown as Msg[], after: 1 }
   }
   async draft(id: string, _lang: string, ask?: string) {
     if (ask) { const m = (samples as any[]).find(x => x.id === id); try { const d = await liveDraft(m.from, m.chat, m.text, ask); this.glosses[id] = d.gloss; return d } catch {} }
     if (ask) { this.glosses[id] = undefined; return { text: ask, lang: /[^\u0000-\u024F]/.test(ask) ? undefined : 'en', by: 'default' as const } }
     if (!this.online) throw new Error('offline')
-    await new Promise(r => setTimeout(r, 350))
-    const m = (samples as any[]).find(x => x.id === id)
-    // Written live by Claude on the Gloz server; if it cannot answer, the reply written ahead of time.
-    try { const d = await liveDraft(m.from, m.chat, m.text); this.glosses[id] = d.gloss; return d } catch { keyNote("The Gloz server did not answer, so this reply was written ahead of time by Claude under Gloz's own draft rules.") }
-    // Drafts written by the AI model ahead of time (scripts/demo-drafts.mjs), when present.
-    const d = m.draft ? { text: m.draft, gloss: m.gloss, lang: m.draftLang, by: 'ai' as const, alts: (demoAlts as Record<string, { text: string; gloss?: string }[]>)[m.id] } : { text: m.holding, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, lang: m.lang, by: 'default' as const }
+    const d = preDraft((samples as any[]).find(x => x.id === id))
     this.glosses[id] = d.gloss
     return d
   }

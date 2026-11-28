@@ -19,7 +19,7 @@
     },
     {
       "name": "location",
-      "desc": "Only Navigation (directions) and the Dashboard (local weather) use your position, and only while they are open. Messages never need it."
+      "desc": "Only Navigation (directions) and Your day (local weather) use your position, and only while they are open. Messages never need it."
     }
   ],
   "supported_languages": [
