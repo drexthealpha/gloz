@@ -65,21 +65,32 @@ try {
     let paired = 0
     for (let i = 0; i < 30 && !paired; i++) { try { paired = (await (await fetch('http://127.0.0.1:8787/health')).json()).paired } catch {} if (!paired) await sleep(1000) }
     if (!paired) throw new Error('the glasses did not pair with the server: nothing recorded')
-    // Real messages: the console says when to send each one, from a person other than the wearer.
+    // Real messages. Nothing is filmed while waiting: each message scene starts once a new message has reached the
+    // glasses (the server's /stats), and its caption names the app it came from (the server's own record of it).
     const ask = (s) => console.log(`>>> now: ${s}`)
-    ask('send one Telegram message to the wearer')
-    await scene('A real Telegram message arrives with its reply drafted by Claude: nothing to press yet.', 20000)
+    const stats = async () => { try { return (await (await fetch('http://127.0.0.1:8787/stats')).json()).samples } catch { return { shown: 0, delivered: 0 } } }
+    const APP = { 'telegram-account': 'Telegram', telegram: 'Telegram', slack: 'Slack', discord: 'Discord' }
+    const newest = () => { try { const refs = JSON.parse(readFileSync(join(ROOT, 'server', 'data', 'state.json'), 'utf8')).refs || {}; const r = Object.values(refs).sort((x, y) => (y.at || 0) - (x.at || 0))[0]; return APP[r?.source] || 'chat' } catch { return 'chat' } }
+    let shown = (await stats()).shown
+    async function nextMessage(what) {
+      ask(what)
+      for (let i = 0; i < 120; i++) { const n = (await stats()).shown; if (n > shown) { shown = n; await sleep(1500); return newest() } await sleep(1000) }
+      throw new Error(`no message arrived for: ${what}`)
+    }
+    const a1 = await nextMessage('send one Telegram message to the wearer')
+    await scene(`A real ${a1} message arrives with its reply drafted by Claude: nothing to press yet.`, 6000)
     await scene('Double tap: the next of three drafts.', 5000, () => input('double_click'))
-    await scene('Tap: it goes out; for 2 s, swipe up takes it back.', 6000, () => input('click'))
-    ask('send one Slack message in the picked channel')
-    await scene('Slack: the next message, drafted in the language it was written in.', 20000)
-    await scene('Tap: sent in the same Slack thread, under your own name.', 6000, () => input('click'))
-    ask('send one Discord message in the picked channel')
-    await scene('Discord: the bot reads only the servers and channels you chose.', 20000)
+    await scene(`Tap: it goes out in the same ${a1} chat; for 2 s, swipe up takes it back.`, 6000, () => input('click'))
+    const a2 = await nextMessage('send one Slack message in the picked channel')
+    await scene(`${a2}: the next message, drafted in the language it was written in.`, 6000)
+    await scene(`Tap: sent in the same ${a2} chat.`, 6000, () => input('click'))
+    const a3 = await nextMessage('send one Discord message in the picked channel')
+    await scene(`${a3}: only the chats you chose reach the glasses.`, 6000)
     await scene('Swipe down: skipped; it stays unread on your phone.', 5000, () => input('down'))
-    ask('send one more Discord message')
-    await scene('The next one. No signal: the reply waits on the phone.', 20000, async () => { await sleep(14000); kill(be); await sleep(500); await input('click') })
-    await scene('The link is back: the saved reply goes out by itself.', 9000, async () => { be = backend() })
+    await nextMessage('send one more Discord message')
+    await scene('The next one. No signal: the reply waits on the phone.', 7000, async () => { await sleep(3000); kill(be); await sleep(500); await input('click') })
+    // Filmed until the saved reply is confirmed delivered by the server that came back (at most 75 s).
+    await scene('The link is back: the saved reply goes out by itself.', 3000, async () => { be = backend(); for (let i = 0; i < 75; i++) { if ((await stats()).delivered > 0) break; await sleep(1000) } })
     await scene('Double tap at home: Gloz closes.', 4000, () => input('double_click'))
   } else {
   await scene('A new message on the glasses. Plain G2 text drops Arabic; Gloz draws it, one line at a time.', 7000)
