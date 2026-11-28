@@ -121,20 +121,20 @@ test('unpaired glasses say what to do, never a blank screen', () => {
 
 const mem = () => { const d: Record<string, string> = {}; return { get: (k: string) => d[k] ?? null, set: (k: string, v: string) => { d[k] = v }, d } }
 
-test('undo: a reply is held 5 s and can be taken back; after the hold it goes, even after a restart', async () => {
+test('undo: a reply is held 2 s (the undo window on the glasses) and can be taken back; after the hold it goes, even after a restart', async () => {
   let t = 0
   const sent: string[] = []
   const store = mem()
   const ob = new Outbox(store, async p => { sent.push(p.text); return 'ok' }, () => t)
-  ob.add('a', 'Yes', 5000)
+  ob.add('a', 'Yes', 2000)
   assert.equal(await ob.flush(), 0, 'held during the undo window')
   ob.retryNow()   // the link coming back does not cut the hold short
   assert.equal(await ob.flush(), 0)
   assert.equal(ob.cancel('a'), true)
   assert.equal(ob.size, 0)
-  ob.add('b', 'No', 5000)
+  ob.add('b', 'No', 2000)
   const again = new Outbox(store, async p => { sent.push(p.text); return 'ok' }, () => t)   // the app closed in the window
-  t = 5001
+  t = 2001
   assert.equal(again.cancel('b'), false, 'too late to undo')
   assert.equal(await again.flush(), 1)
   assert.deepEqual(sent, ['No'])
