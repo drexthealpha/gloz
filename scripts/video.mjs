@@ -32,10 +32,15 @@ async function scene(caption, ms, during) {
   const dir = join(OUT, `s${String(scenes.length).padStart(2, '0')}`)
   mkdirSync(dir)
   let k = 0, live = true
+  // A frame goes in only when two captures in a row match, so a screen caught half-drawn (the glasses repaint in
+  // tiles) is never shown; until then the last whole frame is repeated, keeping the scene's timing.
+  let prev = null, shown = null
   const grab = (async () => {
     while (live) {
       const buf = Buffer.from(await (await fetch(`${SIM}/api/screenshot/glasses`)).arrayBuffer())
-      writeFileSync(join(dir, `${String(k++).padStart(4, '0')}.png`), buf)
+      if (prev && buf.equals(prev)) shown = buf
+      prev = buf
+      if (shown) writeFileSync(join(dir, `${String(k++).padStart(4, '0')}.png`), shown)
       await sleep(200)
     }
   })()
