@@ -28,6 +28,7 @@ export function createSetup({ state, save, env = process.env, reconnect = () => 
   const nonces = new Map()   // sign-in return -> started at; one use, 10 minutes
   let wrong = 0, lockedUntil = 0
   let tg = null   // the Telegram sign-in under way
+  let qr = null   // the QR sign-in under way
 
   const authed = req => {
     if (now() < lockedUntil) return false
@@ -57,7 +58,26 @@ export function createSetup({ state, save, env = process.env, reconnect = () => 
       const { phone } = await body(req)
       if (!env.GLOZ_TELEGRAM_API_ID || !env.GLOZ_TELEGRAM_API_HASH) return [400, { error: 'The server needs GLOZ_TELEGRAM_API_ID and GLOZ_TELEGRAM_API_HASH from my.telegram.org first.' }]
       if (!/^\+?[0-9 ]{7,20}$/.test(String(phone || ''))) return [400, { error: 'Type the phone number with its country code, for example +44 7700 900123.' }]
-      try { tg = await telegram.start(Number(env.GLOZ_TELEGRAM_API_ID), env.GLOZ_TELEGRAM_API_HASH, String(phone).replace(/ /g, '')); return [200, { sent: true }] } catch (e) { return [400, { error: `Telegram said: ${e.message || e}` }] }
+      try { tg = await telegram.start(Number(env.GLOZ_TELEGRAM_API_ID), env.GLOZ_TELEGRAM_API_HASH, String(phone).replace(/ /g, '')); return [200, { sent: true, via: tg.via || 'app' }] } catch (e) { return [400, { error: `Telegram said: ${e.message || e}` }] }
+    },
+    'POST /setup/telegram/resend': async ({ req }) => {
+      if (!authed(req)) return [401, { error: 'wrong setup code' }]
+      if (!tg?.resend) return [400, { error: 'Start with the phone number.' }]
+      try { return [200, { sent: true, how: await tg.resend() }] } catch (e) { return [400, { error: `Telegram said: ${e.message || e}` }] }
+    },
+    // QR sign-in: started once, then the page asks for the newest link until the session is kept.
+    'POST /setup/telegram/qr': async ({ req, body }) => {
+      if (!authed(req)) return [401, { error: 'wrong setup code' }]
+      if (!env.GLOZ_TELEGRAM_API_ID || !env.GLOZ_TELEGRAM_API_HASH) return [400, { error: 'The server needs GLOZ_TELEGRAM_API_ID and GLOZ_TELEGRAM_API_HASH from my.telegram.org first.' }]
+      const { password } = await body(req)
+      if (password && qr?.wantPassword) { qr.wantPassword(String(password)); qr.wantPassword = null; qr.askPassword = false }
+      if (!qr || qr.error) {
+        qr = { url: '', done: false, error: '', askPassword: false, wantPassword: null }
+        const me = qr
+        telegram.qr(Number(env.GLOZ_TELEGRAM_API_ID), env.GLOZ_TELEGRAM_API_HASH, u => { me.url = u }, () => new Promise(res => { me.askPassword = true; me.wantPassword = res }))
+          .then(session => { me.done = true; keep('GLOZ_TELEGRAM_SESSION', session) }).catch(e => { me.error = String(e.errorMessage || e.message || e) })
+      }
+      return [200, { url: qr.url, done: qr.done, password: qr.askPassword, error: qr.error }]
     },
     'POST /setup/telegram/code': async ({ req, body }) => {
       if (!authed(req)) return [401, { error: 'wrong setup code' }]
@@ -132,14 +152,36 @@ export function createSetup({ state, save, env = process.env, reconnect = () => 
 // Telegram's own sign-in (MTProto, the official client API), started on the server: a code goes to the wearer's
 // Telegram app, then the code (and the two-step password, if one is set) finish it.
 const gramTelegram = {
+  // Sign in by QR code: a Telegram app already signed in scans it (Settings, Devices, Link Desktop Device) and
+  // approves; no code has to arrive. onUrl gets each new tg://login link (they last about 30 s).
+  async qr(apiId, apiHash, onUrl, password) {
+    const { TelegramClient } = await import('telegram')
+    const { StringSession } = await import('telegram/sessions/index.js')
+    const client = new TelegramClient(new StringSession(''), apiId, apiHash, { connectionRetries: 3 })
+    client.setLogLevel?.('error')
+    await client.connect()
+    let failed
+    await client.signInUserWithQrCode({ apiId, apiHash }, { qrCode: async ({ token }) => onUrl(`tg://login?token=${token.toString('base64url')}`), password, onError: async e => { failed = e; return true } })
+    if (failed) throw failed
+    const session = client.session.save()
+    await client.disconnect()
+    return session
+  },
   async start(apiId, apiHash, phone) {
     const { TelegramClient, Api } = await import('telegram')
     const { StringSession } = await import('telegram/sessions/index.js')
     const client = new TelegramClient(new StringSession(''), apiId, apiHash, { connectionRetries: 3 })
     client.setLogLevel?.('error')
     await client.connect()
-    const { phoneCodeHash } = await client.sendCode({ apiId, apiHash }, phone)
+    // Asked directly, so the page can say exactly how Telegram chose to send the code (the app, an SMS, an email, a call).
+    const sent = await client.invoke(new Api.auth.SendCode({ phoneNumber: phone, apiId, apiHash, settings: new Api.CodeSettings({}) }))
+    let phoneCodeHash = sent.phoneCodeHash
+    const kind = String(sent.type?.className || '').replace(/^auth.SentCodeType/, '')
+    console.log('[setup] Telegram sends the code by:', kind || 'unknown', sent.nextType ? '(next: ' + sent.nextType.className + ')' : '')
     return {
+      via: kind === 'App' ? 'app' : kind || 'sms',
+      // Telegram's own resend: the next way it offers (an SMS or a call), for a code that did not arrive in the app.
+      async resend() { const r = await client.invoke(new Api.auth.ResendCode({ phoneNumber: phone, phoneCodeHash })); phoneCodeHash = r.phoneCodeHash; return r.type?.className || 'sent' },
       async finish(code, password) {
         try {
           if (!password) await client.invoke(new Api.auth.SignIn({ phoneNumber: phone, phoneCodeHash, phoneCode: code }))
@@ -156,19 +198,20 @@ const gramTelegram = {
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Set up Gloz</title>
 <style>body{font:18px/1.5 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:16px;background:#fff;color:#111}@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
 h1{font-size:1.5rem}section{border:1px solid #8885;border-radius:12px;padding:12px 16px;margin:12px 0}input,button,a.b{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #888;margin:4px 0}button,a.b{background:#1f6f3a;color:#fff;border-color:#1f6f3a;text-decoration:none;display:inline-block}
-[hidden]{display:none!important}.ok{color:#1f8f4a;font-weight:600}.err{color:#c33}label{display:block}code{font-size:1.6rem;letter-spacing:.15em}</style></head><body>
+[hidden]{display:none!important}#qrbox{background:#fff;padding:16px;display:inline-block;line-height:0;max-width:100%;box-sizing:border-box}#qrbox img,#qrbox canvas{max-width:100%;height:auto}.ok{color:#1f8f4a;font-weight:600}.err{color:#c33}label{display:block}code{font-size:1.6rem;letter-spacing:.15em}</style></head><body>
 <h1>Set up Gloz</h1>
 <p>Open this page in your phone's own browser. 1: type the setup code your Gloz server shows when it starts. 2: connect each service. 3: type the pairing code on the glasses.</p>
 <form id="login"><label>Setup code <input id="sc" autocomplete="off" required></label><button>Continue</button><p id="lerr" class="err"></p></form>
 <div id="steps" hidden>
-<section><h2>Telegram</h2><p id="tgs"></p><form id="tg1"><label>Phone number, with country code <input id="phone" inputmode="tel" placeholder="+44 7700 900123"></label><button>Send me a code</button></form>
-<form id="tg2" hidden><label>Code from Telegram <input id="tcode" inputmode="numeric"></label><label id="pwl" hidden>Two-step password <input id="tpw" type="password"></label><button>Connect</button></form><p id="tge" class="err"></p></section>
+<section><h2>Telegram</h2><p id="tgs"></p><div id="tgq"><button type="button" id="tgqb">Sign in with a QR code</button><p class="sub">On your phone, in Telegram: Settings, Devices, Link Desktop Device, then scan this. No code needed.</p><div id="qrbox"></div><p><a id="qrlink" hidden>Or tap here on the phone that has Telegram</a></p><label id="qpwl" hidden>Two-step password <input id="qpw" type="password"> <button type="button" id="qpwb">Send</button></label></div><p>Or with a code:</p><form id="tg1"><label>Phone number, with country code <input id="phone" inputmode="tel" placeholder="+44 7700 900123"></label><button>Send me a code</button></form>
+<form id="tg2" hidden><p id="tgvia"></p><label>Code from Telegram <input id="tcode" inputmode="numeric"></label><label id="pwl" hidden>Two-step password <input id="tpw" type="password"></label><button>Connect</button> <button type="button" id="tgre">Send it again by SMS</button></form><p id="tge" class="err"></p></section>
 <section><h2>Slack</h2><p id="sls"></p><a class="b" id="sla">Sign in with Slack</a></section>
 <section><h2>Discord</h2><p id="dis"></p><a class="b" id="dia" target="_blank" rel="noopener">Add the Gloz bot to a server</a></section>
 <section><h2>Google Calendar</h2><p id="gos"></p><a class="b" id="goa">Sign in with Google</a></section>
 <section><h2>Chats to read</h2><p>Only the channels you tick reach the glasses.</p><div id="chs"></div><button id="chsave">Save</button><p id="chok" class="ok"></p></section>
 <section><h2>Last step</h2><p>On the glasses, type this pairing code:</p><p><code id="pc"></code></p></section>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);let code='';try{code=sessionStorage.getItem('gloz.setup')||''}catch{}
 const call=async(p,b)=>{const r=await fetch(p,{method:'POST',headers:{'content-type':'application/json','x-setup-code':code},body:JSON.stringify(b||{})});return [r.status,await r.json()]}
@@ -182,8 +225,16 @@ mark($('gos'),j.google,j.googleReady?'Not connected.':'The server needs a Google
 $('pc').textContent=j.pairCode;const [,l]=await call('/setup/channels/list');const on={slack:j.slackChannels.split(','),discord:j.discordChannels.split(',')};
 $('chs').innerHTML='';for(const k of ['slack','discord'])for(const c of l[k]){const lab=document.createElement('label');const i=document.createElement('input');i.type='checkbox';i.dataset.k=k;i.value=c.id;i.checked=on[k].includes(c.id);lab.append(i,' '+(k==='slack'?'Slack ':'Discord ')+c.name);$('chs').append(lab)}}
 $('login').onsubmit=e=>{e.preventDefault();code=$('sc').value.trim();show()}
-$('tg1').onsubmit=async e=>{e.preventDefault();const [s,j]=await call('/setup/telegram/start',{phone:$('phone').value});$('tge').textContent=s===200?'':j.error;if(s===200){$('tg1').hidden=true;$('tg2').hidden=false}}
+$('tg1').onsubmit=async e=>{e.preventDefault();const [s,j]=await call('/setup/telegram/start',{phone:$('phone').value});$('tge').textContent=s===200?'':j.error;if(s===200){$('tg1').hidden=true;$('tg2').hidden=false;$('tgvia').textContent=j.via==='app'?'Telegram sent the code to your Telegram app: open the chat from Telegram (blue tick).':'Telegram says it sent the code by: '+j.via}}
+$('tgre').onclick=async()=>{const [s,j]=await call('/setup/telegram/resend');$('tgvia').textContent=s===200?'Sent again ('+String(j.how).replace(/^auth.?SentCodeType/,'')+').':'';$('tge').textContent=s===200?'':j.error}
 $('tg2').onsubmit=async e=>{e.preventDefault();const [s,j]=await call('/setup/telegram/code',{code:$('tcode').value,password:$('tpw').value||undefined});if(s!==200){$('tge').textContent=j.error;return}if(j.password){$('pwl').hidden=false;$('tge').textContent='Telegram asks for your two-step password.';return}$('tg2').hidden=true;$('tge').textContent='';show()}
 $('chsave').onclick=async()=>{const pick=k=>[...document.querySelectorAll('#chs input')].filter(i=>i.dataset.k===k&&i.checked).map(i=>i.value);const [s]=await call('/setup/channels',{slack:pick('slack'),discord:pick('discord')});$('chok').textContent=s===200?'Saved':''}
+let qrTimer=null,lastUrl=''
+async function qrStep(pw){const [s,j]=await call('/setup/telegram/qr',pw?{password:pw}:{});if(s!==200){$('tge').textContent=j.error;return}
+if(j.error){$('tge').textContent='Telegram said: '+j.error;clearInterval(qrTimer);qrTimer=null;return}
+if(j.done){clearInterval(qrTimer);qrTimer=null;$('qrbox').innerHTML='';$('qrlink').hidden=true;$('qpwl').hidden=true;show();return}
+$('qpwl').hidden=!j.password;if(j.url&&j.url!==lastUrl){lastUrl=j.url;$('qrbox').innerHTML='';const sz=Math.max(160,Math.min(280,($('qrbox').parentElement.clientWidth||300)-32));if(window.QRCode)new QRCode($('qrbox'),{text:j.url,width:sz,height:sz,correctLevel:QRCode.CorrectLevel.L});$('qrlink').href=j.url;$('qrlink').hidden=false}}
+$('tgqb').onclick=()=>{$('tge').textContent='';qrStep();if(!qrTimer)qrTimer=setInterval(()=>qrStep(),2000)}
+$('qpwb').onclick=()=>qrStep($('qpw').value)
 if(code)show()
 </script></body></html>`

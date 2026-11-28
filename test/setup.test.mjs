@@ -41,7 +41,7 @@ test('setup: Telegram sign-in on the server: phone, the code Telegram sends, the
   const s = await boot({ telegram })
   try {
     assert.equal((await s.post('/setup/telegram/start', { phone: 'not a phone' })).status, 400)
-    assert.deepEqual((await s.post('/setup/telegram/start', { phone: '+44 7700 900123' })).json, { sent: true })
+    assert.deepEqual((await s.post('/setup/telegram/start', { phone: '+44 7700 900123' })).json, { sent: true, via: 'app' })
     assert.deepEqual(calls[0], ['start', 1, 'h', '+447700900123'])
     assert.deepEqual((await s.post('/setup/telegram/code', { code: '12345' })).json, { password: true })
     const before = s.made()
@@ -105,4 +105,22 @@ test('setup: only the ticked channels are read; sign-ins survive a restart; Dele
     assert.deepEqual([process.env.GLOZ_TELEGRAM_SESSION, process.env.GLOZ_SLACK_CHANNELS], [undefined, undefined])
     assert.deepEqual(again.app.state.secrets, {})
   } finally { again.app.server.close() }
+})
+
+test('setup: Telegram by QR code, with no code to arrive: the page gets the tg://login link, the two-step password if asked, and the session is kept', async () => {
+  let give
+  const telegram = { qr: async (id, hash, onUrl, password) => { onUrl('tg://login?token=abc'); const pw = await password(); give = pw; return 'QR-SESSION' } }
+  const s = await boot({ telegram })
+  try {
+    const first = (await s.post('/setup/telegram/qr')).json
+    await new Promise(r => setTimeout(r, 20))
+    const next = (await s.post('/setup/telegram/qr')).json
+    assert.equal(next.url || first.url, 'tg://login?token=abc')
+    assert.equal(next.password, true)
+    await s.post('/setup/telegram/qr', { password: 'pw2' })
+    await new Promise(r => setTimeout(r, 20))
+    assert.equal(give, 'pw2')
+    assert.equal((await s.post('/setup/telegram/qr')).json.done, true)
+    assert.equal(process.env.GLOZ_TELEGRAM_SESSION, 'QR-SESSION')
+  } finally { s.app.server.close() }
 })
