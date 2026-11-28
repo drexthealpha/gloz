@@ -1,4 +1,5 @@
-// Dashboard: the wearer's chosen panels on one screen. Hold opens the panel picker.
+// Your day: the wearer's chosen items, one on the screen at a time ("one thing on screen and a few words", not a
+// dashboard); swipe down for the next. Hold opens the item picker.
 import type { AppEntry, Mode, ModeCtx } from './types.ts'
 import type { Card } from '../core/types.ts'
 import { SIZES, DEFAULT_SETTINGS } from '../core/types.ts'
@@ -96,6 +97,7 @@ function make(ctx: ModeCtx): Mode {
   let data: DashData = {}
   let picking = false
   let at = 0
+  let view = 0   // which chosen item is on the screen
   let note = 'Loading'
   let where: { lat: number; lon: number } | null = null
   let loadedAt = ''   // when the panels last loaded
@@ -128,7 +130,9 @@ function make(ctx: ModeCtx): Mode {
       if (note === 'Loading') return { kind: 'status', text: 'Loading your day', hint: 'wait a moment' }
       const pin = ctx.store.get('dash.pin') || ''
       const items = chosen.map(id => panelText(id, data, ctx.lang(), new Date(), pin, Boolean(where))).filter((t, i, all) => all.indexOf(t) === i)   // one 'No location' or 'Calendar off', not two
-      return { kind: 'status', text: note && note !== 'Loading' ? `${note} · ${items.join(' · ')}` : items.join(' · '), grid: note && note !== 'Loading' ? [note, ...items].slice(0, 12) : items, hint: Date.now() - loadedMs < 4000 ? `${data.sample ? 'sample · ' : ''}updated ${loadedAt} · double tap: back` : `${data.sample ? 'sample · ' : ''}tap: refresh · double tap: back · hold: choose items` }
+      view = Math.min(view, items.length - 1)
+      const one = items[view]
+      return { kind: 'status', text: note && note !== 'Loading' ? `${note} · ${one}` : one, progress: items.length > 1 ? [view + 1, items.length] : undefined, hint: Date.now() - loadedMs < 4000 ? `${data.sample ? 'sample · ' : ''}updated ${loadedAt} · double tap: back` : `${data.sample ? 'sample · ' : ''}down: next · tap: refresh · hold: choose items` }
     },
     back() { if (!picking) return false; picking = false; void load(); return true },
     input(i) {
@@ -139,7 +143,11 @@ function make(ctx: ModeCtx): Mode {
         if (!picking) { ctx.store.set('dash.panels', JSON.stringify(chosen)); void load() }
         return ctx.render()
       }
-      if (!picking) { if (i === 'tap') void load(); return }
+      if (!picking) {
+        if (i === 'tap') void load()
+        if (i === 'next' || i === 'prev') { const n = Math.max(1, chosen.length); view = (view + (i === 'next' ? 1 : n - 1)) % n; ctx.render() }
+        return
+      }
       if (i === 'next') at = (at + 1) % PANELS.length
       if (i === 'prev') at = (at - 1 + PANELS.length) % PANELS.length
       if (i === 'tap') { const id = PANELS[at][0]; chosen = chosen.includes(id) ? chosen.filter(p => p !== id) : [...chosen, id]; ctx.store.set('dash.panels', JSON.stringify(chosen)) }   // kept at once, however the wearer leaves
@@ -150,4 +158,4 @@ function make(ctx: ModeCtx): Mode {
   }
 }
 
-export const dashApp: AppEntry = { id: 'dash', title: () => 'Dashboard', make }
+export const dashApp: AppEntry = { id: 'dash', title: () => 'Your day', make }

@@ -16,15 +16,32 @@ function fakeCtx(reply) {
   return ctx
 }
 
+// Every chosen item, paging through them with swipe down the way the wearer does.
+const all = m => { const n = m.card().progress?.[1] || 1; const out = []; for (let i = 0; i < n; i++) { out.push(m.card().text); m.input('next') } return out.join(' · ') }
+
+test('Your day: one item on the screen at a time, not a dashboard; down and up page through them and wrap', async () => {
+  const m = dashApp.make(fakeCtx(sampleDash({})))
+  await m.start()
+  const c = m.card()
+  assert.equal(c.grid, undefined)
+  assert.deepEqual(c.progress, [1, DEFAULT_PANELS.length])
+  assert.ok(!c.text.includes(' · '))
+  m.input('next')
+  assert.deepEqual(m.card().progress, [2, DEFAULT_PANELS.length])
+  m.input('prev'); m.input('prev')
+  assert.deepEqual(m.card().progress, [DEFAULT_PANELS.length, DEFAULT_PANELS.length])
+  assert.equal(dashApp.title(), 'Your day')
+})
+
 test('dash: default panels show as short items; battery is not a panel', async () => {
   const ctx = fakeCtx(sampleDash({}))
   const m = dashApp.make(ctx)
   await m.start()
   assert.deepEqual(ctx.calls[0].panels, DEFAULT_PANELS)
   const c = m.card()
-  assert.match(c.text, /Standup · 4 tasks due · 12°C · High 15° · low 7°$/)
+  assert.match(all(m), /Standup · 4 tasks due · 12°C · High 15° · low 7°$/)
   // Just after a load the hint says when; otherwise it offers the presses.
-  assert.match(c.hint, /^(sample · )?updated .* · double tap: back$|(^|· )tap: refresh · double tap: back · hold: choose items$/)
+  assert.match(c.hint, /^(sample · )?updated .* · double tap: back$|(^|· )down: next · tap: refresh · hold: choose items$/)
   assert.ok(!PANELS.some(([id]) => /batt/.test(id)))
 })
 
@@ -45,7 +62,7 @@ test('dash: hold opens the picker, down and up move, tap toggles, hold saves', a
   m.input('hold')
   assert.deepEqual(JSON.parse(ctx.store.get('dash.panels')), ['date', 'event', 'tasks', 'temp', 'range', 'pin'])
   ctx.store.set('dash.pin', 'Gate B12')
-  assert.match(m.card().text, /Gate B12$/)
+  assert.match(all(m), /Gate B12$/)
   // A reopen keeps the choice.
   const again = dashApp.make(ctx)
   await again.start()
@@ -58,7 +75,7 @@ test('dash: no signal, services not set up, and no location each say so', async 
   assert.match(m.card().text, /^No signal · /)
   m = dashApp.make(fakeCtx({ unread: null, events: null, tasks: null, weather: null }))
   await m.start()
-  assert.match(m.card().text, /Calendar off · Tasks off · No location$/)
+  assert.match(all(m), /Calendar off · Tasks off · No location$/)
   // Time and date alone need no server.
   const ctx = fakeCtx(SAMPLE)
   ctx.store.set('dash.panels', '["time","date"]')
