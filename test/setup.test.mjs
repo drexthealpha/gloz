@@ -81,7 +81,7 @@ test('setup: Sign in with Slack and with Google go to the services themselves an
     assert.equal((await s.get(`/setup/google/done?code=c2&state=${g.searchParams.get('state')}`)).status, 302)
     assert.equal(process.env.GLOZ_GOOGLE_REFRESH_TOKEN, 'g-refresh')
     const st2 = (await s.post('/setup/status')).json
-    assert.deepEqual([st2.slack, st2.google, st2.discordInvite], [true, true, 'https://discord.com/oauth2/authorize?client_id=99&scope=bot&permissions=68608'])
+    assert.deepEqual([st2.slack, st2.google, st2.discordAddBot], [true, true, 'https://discord.com/oauth2/authorize?client_id=99&scope=bot&permissions=68608'])
     assert.equal(st2.pairCode, s.app.pairCode())
   } finally { s.app.server.close() }
 })

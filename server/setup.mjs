@@ -43,7 +43,7 @@ export function createSetup({ state, save, env = process.env, reconnect = () => 
   const status = req => ({
     telegram: Boolean(env.GLOZ_TELEGRAM_SESSION), telegramReady: Boolean(env.GLOZ_TELEGRAM_API_ID && env.GLOZ_TELEGRAM_API_HASH),
     slack: Boolean(env.GLOZ_SLACK_TOKEN), slackReady: Boolean(env.GLOZ_SLACK_CLIENT_ID && env.GLOZ_SLACK_CLIENT_SECRET),
-    discord: Boolean(env.GLOZ_DISCORD_BOT_TOKEN), discordInvite: env.GLOZ_DISCORD_CLIENT_ID ? `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.GLOZ_DISCORD_CLIENT_ID)}&scope=bot&permissions=68608` : null,
+    discord: Boolean(env.GLOZ_DISCORD_BOT_TOKEN), discordAddBot: env.GLOZ_DISCORD_CLIENT_ID ? `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(env.GLOZ_DISCORD_CLIENT_ID)}&scope=bot&permissions=68608` : null,
     google: Boolean(env.GLOZ_GOOGLE_REFRESH_TOKEN), googleReady: Boolean(env.GLOZ_GOOGLE_CLIENT_ID && env.GLOZ_GOOGLE_CLIENT_SECRET),
     slackChannels: env.GLOZ_SLACK_CHANNELS || '', discordChannels: env.GLOZ_DISCORD_CHANNELS || '',
     pairCode: pairCode(), returnTo: base(req),
@@ -177,7 +177,7 @@ async function show(){const [s,j]=await call('/setup/status');if(s!==200){$('ler
 $('login').hidden=true;$('steps').hidden=false;try{sessionStorage.setItem('gloz.setup',code)}catch{}
 mark($('tgs'),j.telegram,j.telegramReady?'Not connected.':'The server needs a Telegram API id and hash first.');
 mark($('sls'),j.slack,j.slackReady?'Not connected.':'The server needs the Slack app id and secret first.');$('sla').href='/setup/slack?c='+encodeURIComponent(code);$('sla').hidden=!j.slackReady;
-mark($('dis'),j.discord,'The server needs its Discord bot token first.');$('dia').hidden=!j.discordInvite;if(j.discordInvite)$('dia').href=j.discordInvite;
+mark($('dis'),j.discord,'The server needs its Discord bot token first.');$('dia').hidden=!j.discordAddBot;if(j.discordAddBot)$('dia').href=j.discordAddBot;
 mark($('gos'),j.google,j.googleReady?'Not connected.':'The server needs a Google web client id and secret first.');$('goa').href='/setup/google?c='+encodeURIComponent(code);$('goa').hidden=!j.googleReady;
 $('pc').textContent=j.pairCode;const [,l]=await call('/setup/channels/list');const on={slack:j.slackChannels.split(','),discord:j.discordChannels.split(',')};
 $('chs').innerHTML='';for(const k of ['slack','discord'])for(const c of l[k]){const lab=document.createElement('label');const i=document.createElement('input');i.type='checkbox';i.dataset.k=k;i.value=c.id;i.checked=on[k].includes(c.id);lab.append(i,' '+(k==='slack'?'Slack ':'Discord ')+c.name);$('chs').append(lab)}}
