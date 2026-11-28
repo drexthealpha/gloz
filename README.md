@@ -253,7 +253,7 @@ Every route answers JSON. Pair once, then send the token as `Authorization: Bear
 | `POST /read {id}` | marks the message read at its service |
 | `POST /unpair` | this phone's pairing ends at once |
 | `POST /forget` | delete everything: every pairing, message reference, sent record and calendar mark; the phone's Delete everything button calls it and clears the phone |
-| `GET /stats` | published from the server's own log, no message text: median time from a message arriving to the glasses having it (target under 2 s), from a send to its confirmation (target under 1 s), replies sent, and the share sent as the AI drafted them |
+| `GET /stats` | published from the server's own log, no message text: median time from a message arriving to the glasses having it (target under 2 s), from a send to its confirmation (target under 1 s), from the tap to delivered with the 2 s undo window inside it (target under 3 s), replies sent, and the share sent as the AI drafted them |
 | `GET /health` | what is set up, and daily and monthly active devices; no message text |
 
 ## What existed before Nov 23

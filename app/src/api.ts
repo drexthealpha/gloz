@@ -46,7 +46,9 @@ export class HttpApi implements Api {
   }
   async send(key: string, id: string, text: string, mark = false) {
     try {
-      const r = await this.call('/send', { key, id, text, mark })
+      // How long the reply waited on the glasses since the tap (the undo window, and any drop): the key holds the tap time.
+      const waited = Math.max(0, Date.now() - Number(key.split('#').pop())) || 0
+      const r = await this.call('/send', { key, id, text, mark, waited })
       if (r.ok) return 'ok'
       return r.status === 410 || r.status === 400 ? 'drop' : 'retry'
     } catch { return 'retry' }

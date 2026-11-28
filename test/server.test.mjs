@@ -332,7 +332,7 @@ test('delete everything: every pairing, message reference, sent record and messa
   } finally { app.server.close() }
 })
 
-test('the server publishes from its own log, without message text: arrival to shown, send to delivered, replies sent and how many went as drafted', async () => {
+test('the server publishes from its own log, without message text: arrival to shown, send to delivered, tap to delivered with the 2 s undo window inside it, replies sent and how many went as drafted', async () => {
   const svc = fakeService()
   const draft = async m => ({ text: `re: ${m.text}`, by: 'ai', score: 3 })
   const { app, call } = await boot(svc, { draft, ready: () => true })
@@ -341,11 +341,13 @@ test('the server publishes from its own log, without message text: arrival to sh
     svc.push(msg(1, 'lunch?'))
     await app.pollOnce()
     const r = (await call('/inbox?after=0&lang=en', null, token)).json
-    await call('/send', { key: 'k1', id: r.msgs[0].id, text: r.msgs[0].draft.text }, token)
+    // The glasses say how long the reply waited since the tap: the 2 s undo window.
+    await call('/send', { key: 'k1', id: r.msgs[0].id, text: r.msgs[0].draft.text, waited: 2000 }, token)
     const st = (await call('/stats')).json
     assert.equal(typeof st.arrivalToShownMs, 'number')
     assert.equal(typeof st.sendToDeliveredMs, 'number')
-    assert.deepEqual(st.targets, { arrivalToShownMs: 2000, sendToDeliveredMs: 1000 })
+    assert.ok(st.tapToDeliveredMs >= 2000 && st.tapToDeliveredMs - st.sendToDeliveredMs === 2000)
+    assert.deepEqual(st.targets, { arrivalToShownMs: 2000, sendToDeliveredMs: 1000, tapToDeliveredMs: 3000 })
     assert.equal(st.repliesSent, 1)
     assert.equal(st.sentAsDrafted, 100)
     assert.doesNotMatch(JSON.stringify(st), /lunch/)

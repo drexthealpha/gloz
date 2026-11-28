@@ -63,7 +63,7 @@ export function createApp({ connectors = [], ai, stt, dataDir, pollMs = 2000, lo
   }
   const lastFrom = new Map()   // sender name -> { source, chat, ref, at }
   const arrivedAt = new Map()   // id -> when the server got it, until the glasses have it
-  const book = { shown: [], delivered: [], sent: 0, asDrafted: 0 }
+  const book = { shown: [], delivered: [], tapped: [], sent: 0, asDrafted: 0 }
   const keep = (a, v) => { a.push(v); if (a.length > 500) a.shift() }
   const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const k = b.length >> 1; return b.length % 2 ? b[k] : Math.round((b[k - 1] + b[k]) / 2) }
   function add(m) {
@@ -254,7 +254,7 @@ export function createApp({ connectors = [], ai, stt, dataDir, pollMs = 2000, lo
   }
 
   async function sendReply({ req }) {
-    const { key, id, text, mark } = await body(req)
+    const { key, id, text, mark, waited } = await body(req)
     if (!key || !id || !text) return [400, { error: 'key, id and text are needed' }]
     // A retry of the same reply is answered as sent; the same key with other text is refused, never sent.
     const was = state.sent[key]
@@ -269,6 +269,9 @@ ${text}`) ? [409, { error: 'this key already sent a different reply' }] : [200, 
     const t0 = now()
     try { await c.send({ id, ref: r.ref }, out, { by }) } catch (e) { return [503, { error: String(e.message || e), retry: true }] }
     keep(book.delivered, now() - t0)
+    // Tap to delivered: the time the reply waited on the glasses (the 2 s undo window, any drop) plus the send itself.
+    const w = Number(waited)
+    if (w >= 0 && w < 600000) keep(book.tapped, w + now() - t0)
     book.sent++
     if (by === 'ai') book.asDrafted++
     state.sent[key] = { at: Date.now(), h: sha(`${id}
@@ -341,7 +344,7 @@ ${text}`), by }
     return [200, { ok: true }]
   }
   // Published from the server's own log, against the targets: arrival to shown under 2 s, send to delivered under 1 s.
-  const stats = async () => [200, { arrivalToShownMs: median(book.shown), sendToDeliveredMs: median(book.delivered), targets: { arrivalToShownMs: 2000, sendToDeliveredMs: 1000 }, repliesSent: book.sent, sentAsDrafted: book.sent ? Math.round(100 * book.asDrafted / book.sent) : null, samples: { shown: book.shown.length, delivered: book.delivered.length } }]
+  const stats = async () => [200, { arrivalToShownMs: median(book.shown), sendToDeliveredMs: median(book.delivered), tapToDeliveredMs: median(book.tapped), targets: { arrivalToShownMs: 2000, sendToDeliveredMs: 1000, tapToDeliveredMs: 3000 }, repliesSent: book.sent, sentAsDrafted: book.sent ? Math.round(100 * book.asDrafted / book.sent) : null, samples: { shown: book.shown.length, delivered: book.delivered.length, tapped: book.tapped.length } }]
   // The bare address answers like /health, so a judge or an uptime check opening it sees the server is up.
   // The public demo page asks here for a live draft of one of its sample messages, so no key is ever in the page:
   // the server's own key, the same spend limit as every other call, and at most 30 drafts an hour from one address.
