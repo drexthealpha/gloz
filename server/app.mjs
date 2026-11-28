@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { MODES } from './modes/index.mjs'
 import { nextMeeting, lastChatOf, meetingMsg } from './meeting.mjs'
 import { googleToken } from './modes/dash.mjs'
+import { createSetup } from './setup.mjs'
 
 const sha = s => createHash('sha256').update(s).digest('hex')
 // Compared in constant time (as hashes of equal length), so the time taken says nothing about the code.
@@ -24,7 +25,8 @@ const same = (a, b) => timingSafeEqual(Buffer.from(sha(String(a))), Buffer.from(
 export const IDLE_MS = 90 * 24 * 3600 * 1000
 const DAY = 24 * 3600 * 1000
 
-export function createApp({ connectors = [], ai, stt, dataDir, pollMs = 2000, log = console.log, now = Date.now, calendar }) {
+export function createApp({ connectors: given = [], makeConnectors = null, setupWith = {}, ai, stt, dataDir, pollMs = 2000, log = console.log, now = Date.now, calendar }) {
+  let connectors = given
   mkdirSync(dataDir, { recursive: true })
   const file = join(dataDir, 'state.json')
   let state
@@ -107,6 +109,7 @@ export function createApp({ connectors = [], ai, stt, dataDir, pollMs = 2000, lo
   const saveIfChanged = () => { if (dirty) { dirty = false; save() } }
 
   const health = { connectors: connectors.map(c => c.name), errors: {} }
+  let gen = 0   // each set of connectors; a listener from an older set stops
   async function pollOnce() {
     for (const c of connectors) {
       if (c.listen && timer) continue   // pushed by its own listener while the server runs
@@ -118,9 +121,11 @@ export function createApp({ connectors = [], ai, stt, dataDir, pollMs = 2000, lo
   }
   // 10 minutes before a calendar meeting, its card goes in first: who and when, with "On my way." to send in the
   // chat where that person last wrote. Read only; checked once a minute.
-  const readCalendar = calendar || (process.env.GLOZ_GOOGLE_REFRESH_TOKEN ? async url => { const r = await fetch(url, { headers: { authorization: `Bearer ${await googleToken(process.env)}` }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`calendar ${r.status}`); return r.json() } : null)
+  // Read at each check, so a Google sign-in on the setup page takes effect at once.
+  const googleCalendar = async url => { const r = await fetch(url, { headers: { authorization: `Bearer ${await googleToken(process.env)}` }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`calendar ${r.status}`); return r.json() }
   let meetCheckedAt = 0
   async function meetingCard() {
+    const readCalendar = calendar || (process.env.GLOZ_GOOGLE_REFRESH_TOKEN ? googleCalendar : null)
     if (!readCalendar || now() - meetCheckedAt < 60000) return
     meetCheckedAt = now()
     try {
@@ -140,11 +145,28 @@ export function createApp({ connectors = [], ai, stt, dataDir, pollMs = 2000, lo
     pollOnce()
     timer = setInterval(pollOnce, pollMs)
     // A service that can push (Telegram long polling) delivers each message as it arrives.
-    for (const c of connectors) if (c.listen) void c.listen(ms => { for (const m of ms) add(m); prune(); saveIfChanged() }, () => !timer).catch(e => { health.errors[c.name] = String(e.message || e) })
+    listenAll()
+  }
+  function listenAll() {
+    const mine = gen
+    for (const c of connectors) if (c.listen) void c.listen(ms => { for (const m of ms) add(m); prune(); saveIfChanged() }, () => !timer || mine !== gen).catch(e => { health.errors[c.name] = String(e.message || e) })
   }
   const stop = () => { clearInterval(timer); timer = null }
 
-  const byName = Object.fromEntries(connectors.map(c => [c.name, c]))
+  let byName = Object.fromEntries(connectors.map(c => [c.name, c]))
+  // A service connected on the setup page: the connectors are made again from the settings now in place.
+  function reconnect() {
+    if (!makeConnectors) return
+    gen++
+    connectors = makeConnectors()
+    byName = Object.fromEntries(connectors.map(c => [c.name, c]))
+    health.connectors = connectors.map(c => c.name)
+    health.errors = {}
+    if (timer) listenAll()
+  }
+  const setup = createSetup({ state, save, reconnect, pairCode: () => state.pairCode, now, ...setupWith })
+  // Sign-ins kept from an earlier run are in place now: the connectors are made with them.
+  if (makeConnectors && Object.keys(state.secrets).length) reconnect()
 
   async function body(req, raw = false, max = 2_000_000) {
     const chunks = []
@@ -332,6 +354,8 @@ ${text}`), by }
   // The server keeps its own keys (they live in its environment, set by its owner); nothing else is left.
   async function forget() {
     state.tokens = []
+    setup.forget()
+    reconnect()
     state.refs = {}
     // A reply's send key stays 24 h (a hash, never the text), so a retry still never sends it twice.
     state.sent = Object.fromEntries(Object.entries(state.sent).filter(([, v]) => now() - (v.at || 0) < DAY))
@@ -361,7 +385,7 @@ ${text}`), by }
     if (!String(text || '').trim()) return [400, { error: 'no message' }]
     try { return [200, await ai.draft({ from: cut(from, 60), chat: cut(chat, 60), text: cut(text, 600) }, [], cut(ask, 200), 'en')] } catch (e) { return [503, { error: String(e.message || e) }] }
   }
-  const OPEN = { 'POST /demo/draft': demoDraft, 'GET /': health_, 'GET /health': health_, 'GET /stats': stats, 'POST /health': health_, 'POST /pair': pair }
+  const OPEN = { ...setup.routes, 'POST /demo/draft': demoDraft, 'GET /': health_, 'GET /health': health_, 'GET /stats': stats, 'POST /health': health_, 'POST /pair': pair }
   const PAIRED = { 'GET /inbox': inboxSince, 'POST /draft': draftReply, 'POST /send': sendReply, 'POST /read': markRead, 'POST /stt': speech, 'POST /listen': listen, 'POST /unpair': unpair, 'POST /forget': forget }
 
   async function handle(req, res) {
@@ -375,9 +399,11 @@ ${text}`), by }
     const key = `${head ? 'GET' : req.method} ${url.pathname}`
     const dev = OPEN[key] ? null : authed(req)
     const route = OPEN[key] || (dev ? PAIRED[key] || (req.method === 'POST' && url.pathname.startsWith('/mode/') ? tool : null) : 'unpaired')
-    const [code, obj] = route === 'unpaired' ? [401, { error: 'pair first' }] : route ? await route({ req, url, dev }) : [404, { error: 'not found' }]
-    res.writeHead(code, { 'content-type': 'application/json' })
-    res.end(head ? undefined : JSON.stringify(obj))
+    const [code, obj, type] = route === 'unpaired' ? [401, { error: 'pair first' }] : route ? await route({ req, url, dev, body }) : [404, { error: 'not found' }]
+    // A redirect (sign-in on the setup page), a page or plain text, else JSON.
+    if (code === 302) { res.writeHead(302, { location: obj }); return res.end() }
+    res.writeHead(code, { 'content-type': type || 'application/json' })
+    res.end(head ? undefined : type ? obj : JSON.stringify(obj))
   }
 
   const server = createServer((req, res) => handle(req, res).catch(e => { res.writeHead(e.code === 413 ? 413 : 500); res.end(JSON.stringify({ error: String(e.message) })) }))
