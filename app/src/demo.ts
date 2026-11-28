@@ -18,6 +18,7 @@ import { sampleTerm } from './modes/term.ts'
 import type { Api } from './api.ts'
 import type { Draft, Msg } from './core/types.ts'
 import { HOLDING_REPLIES } from './demo-data.ts'
+import { guessLang } from './core/holding.ts'
 import inbox from './demo-inbox.json'
 // What only this page shows (each message in English, the holding reply) is kept apart, so the glasses app stays small.
 import extra from './demo-extra.json'
@@ -124,7 +125,7 @@ async function liveDraft(from: string, chat: string, text: string, ask = '') {
 // The reply each sample message arrives with: written by Claude ahead of time under Gloz's own draft rules
 // (scripts/demo-drafts.mjs), or the holding reply. What the visitor says is turned into a reply live (liveDraft).
 function preDraft(m: any): Draft & { lang?: string } {
-  return m.draft ? { text: m.draft, gloss: m.gloss, lang: m.draftLang, by: 'ai' as const, alts: (demoAlts as Record<string, { text: string; gloss?: string }[]>)[m.id] } : { text: m.holding, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, lang: m.lang, by: 'default' as const }
+  return m.draft ? { text: m.draft, gloss: m.gloss, lang: m.draftLang ?? guessLang(m.draft), by: 'ai' as const, alts: (demoAlts as Record<string, { text: string; gloss?: string }[]>)[m.id] } : { text: m.holding, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, lang: m.lang, by: 'default' as const }
 }
 
 class DemoApi implements Api {

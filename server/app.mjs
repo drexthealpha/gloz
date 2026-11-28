@@ -342,7 +342,7 @@ ${text}`), by }
     try { return [200, await h(await body(req), { ai, env: process.env, chats })] } catch (e) { return [502, { error: String(e.message || e).slice(0, 200) }] }
   }
 
-  const health_ = async () => [200, { ok: true, connectors: health.connectors, errors: health.errors, ai: ai.ready(), aiProvider: ai.provider?.() ?? null, stt: await stt.ready(), paired: state.tokens.length, activeDay: active(DAY), activeMonth: active(30 * DAY) }]
+  const health_ = async () => [200, { ok: true, connectors: health.connectors, errors: health.errors, calendar: Boolean(calendar || process.env.GLOZ_GOOGLE_REFRESH_TOKEN), ai: ai.ready(), aiProvider: ai.provider?.() ?? null, stt: await stt.ready(), paired: state.tokens.length, activeDay: active(DAY), activeMonth: active(30 * DAY) }]
 
   // A phone ends its own pairing at once (lost phone, new phone): its token stops working.
   async function unpair({ dev }) {

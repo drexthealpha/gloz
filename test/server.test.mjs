@@ -381,3 +381,14 @@ test('a pairing code set in the environment wins over one saved by an earlier ru
   assert.equal(again.pairCode(), '246810')
   delete process.env.GLOZ_PAIR_CODE
 })
+
+test('health says whether the calendar (the meeting card) is connected, without any detail of it', async () => {
+  const { app, call } = await boot(fakeService())
+  assert.equal((await call('/health')).json.calendar, false)
+  app.server.close()
+  const app2 = createApp({ connectors: [], ai: { ready: () => false }, stt: { ready: async () => false }, dataDir: mkdtempSync(join(tmpdir(), 'gloz-cal-')), calendar: async () => ({ items: [] }) })
+  await new Promise(r => app2.server.listen(0, r))
+  const j = await (await fetch(`http://127.0.0.1:${app2.server.address().port}/health`)).json()
+  assert.equal(j.calendar, true)
+  app2.server.close()
+})
