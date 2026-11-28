@@ -22,7 +22,8 @@ const FONT = process.platform === 'win32' ? 'C\\:/Windows/Fonts/segoeui.ttf' : '
 // those chats while it records.
 const LIVE = process.argv.includes('--live')
 function backend() {
-  const env = { ...process.env, PORT: '8787', GLOZ_PAIR_CODE: CODE, GLOZ_DATA: join(OUT, 'data'), ...(LIVE ? {} : { GLOZ_SAMPLE: '1' }) }
+  // Live: the server's own data folder, where the setup page keeps the sign-ins (server/data); sample: a fresh one.
+  const env = { ...process.env, PORT: '8787', GLOZ_PAIR_CODE: CODE, GLOZ_DATA: LIVE ? join(ROOT, 'server', 'data') : join(OUT, 'data'), ...(LIVE ? {} : { GLOZ_SAMPLE: '1' }) }
   return spawn(process.execPath, [...(LIVE ? ['--env-file-if-exists=.env'] : []), 'server/index.mjs'], { cwd: ROOT, env, stdio: 'ignore' })
 }
 
