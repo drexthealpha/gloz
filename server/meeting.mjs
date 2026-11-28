@@ -12,7 +12,10 @@ export async function nextMeeting(get, now = Date.now()) {
     if (!at || at < now) continue
     const other = (e.attendees || []).find(a => !a.self && !a.resource)
     const who = other ? (other.displayName || String(other.email || '').split('@')[0]) : ''
-    if (who) return { id: e.id, title: e.summary || '', at, who }
+    // A short brief: the first line of the event's own description, a few words at most.
+    const line = String(e.description || '').replace(/<[^>]*>/g, '\n').split(/[\r\n]+/).map(x => x.trim()).find(Boolean) || ''
+    const brief = [...line].length > 60 ? [...line].slice(0, 59).join('') + '…' : line
+    if (who) return { id: e.id, title: e.summary || '', at, who, brief }
   }
   return null
 }
@@ -36,7 +39,7 @@ export function meetingMsg(ev, chat) {
   const app = chat.source[0].toUpperCase() + chat.source.slice(1)
   return {
     id: `meet:${ev.id}`, source: chat.source, chat: chat.chat, from: `${ev.who} · ${app}`,
-    text: `${ev.title ? `${ev.title}, ` : ''}${clock(ev.at)}`, at: Date.now(), ref: chat.ref, meeting: true,
+    text: `${ev.title ? `${ev.title}, ` : ''}${clock(ev.at)}${ev.brief ? ` · ${ev.brief}` : ''}`, at: Date.now(), ref: chat.ref, meeting: true,
     pre: { text: 'On my way.', by: 'default' },
   }
 }

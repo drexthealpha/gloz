@@ -52,3 +52,16 @@ test('the server puts the meeting card first, once, with "On my way." to send in
   assert.equal(r.msgs[0].draft.text, 'On my way.')
   assert.equal(r.msgs.filter(m => m.id === 'meet:e1').length, 1)
 })
+
+test('the meeting card carries a short brief: the first line of the event description, a few words at most', async () => {
+  const now = Date.parse('2026-11-28T14:50:00Z')
+  const long = 'Go through the Q4 pricing deck and agree the discount for the three biggest accounts before Friday'
+  const get = async () => ({ items: [{ id: 'e2', summary: 'Pricing call', description: `<b>${long}</b>\nDial-in below`, start: { dateTime: '2026-11-28T15:00:00Z' }, attendees: [{ displayName: 'Sam Lee' }] }] })
+  const ev = await nextMeeting(get, now)
+  assert.ok([...ev.brief].length <= 60 && ev.brief.endsWith('…') && ev.brief.startsWith('Go through the Q4 pricing deck'))
+  const m = meetingMsg(ev, { source: 'slack', chat: '#deals', ref: {}, at: 1 })
+  assert.equal(m.text, `Pricing call, ${clock(ev.at)} · ${ev.brief}`)
+  // No description: just who and when.
+  const plain = await nextMeeting(async () => ({ items: [{ id: 'e3', summary: 'Sync', start: { dateTime: '2026-11-28T15:00:00Z' }, attendees: [{ displayName: 'Ana' }] }] }), now)
+  assert.equal(plain.brief, '')
+})
