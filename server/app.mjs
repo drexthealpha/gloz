@@ -36,7 +36,8 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
   state.tokens = state.tokens.map(t => typeof t === 'string' ? { h: t, used: now() } : t)
   state.sent ??= {}
   state.refs ??= {}
-  state.pairCode ??= process.env.GLOZ_PAIR_CODE || String(randomInt(100000, 1000000))
+  // A code set in the environment always wins over one saved by an earlier run (a recording pairs with a fixed code).
+  state.pairCode = process.env.GLOZ_PAIR_CODE || state.pairCode || String(randomInt(100000, 1000000))
   // Written to a temp file first, so a crash mid-write never loses the sent list.
   const save = () => { writeFileSync(file + '.tmp', JSON.stringify(state)); renameSync(file + '.tmp', file) }
   save()

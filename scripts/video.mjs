@@ -61,6 +61,10 @@ try {
   await waitLog('[gloz] ready', 60000)
   await sleep(2500)
   if (LIVE) {
+    // Nothing is filmed unless the glasses really paired with this server.
+    let paired = 0
+    for (let i = 0; i < 30 && !paired; i++) { try { paired = (await (await fetch('http://127.0.0.1:8787/health')).json()).paired } catch {} if (!paired) await sleep(1000) }
+    if (!paired) throw new Error('the glasses did not pair with the server: nothing recorded')
     // Real messages: the console says when to send each one, from a person other than the wearer.
     const ask = (s) => console.log(`>>> now: ${s}`)
     ask('send one Telegram message to the wearer')

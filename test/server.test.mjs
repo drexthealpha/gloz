@@ -369,3 +369,15 @@ test('the public demo page gets a live draft from the server, never holding a ke
   assert.equal((await call('/demo/draft', { from: 'Sam', chat: 'Board', text: 'one more' })).status, 429)
   app.server.close()
 })
+
+test('a pairing code set in the environment wins over one saved by an earlier run', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gloz-code-'))
+  for (const k of Object.keys(process.env)) if (k.startsWith('GLOZ_')) delete process.env[k]
+  const first = createApp({ connectors: [], ai: { ready: () => false }, stt: { ready: async () => false }, dataDir: dir })
+  const saved = first.pairCode()
+  process.env.GLOZ_PAIR_CODE = '246810'
+  const again = createApp({ connectors: [], ai: { ready: () => false }, stt: { ready: async () => false }, dataDir: dir })
+  assert.notEqual(saved, '246810')
+  assert.equal(again.pairCode(), '246810')
+  delete process.env.GLOZ_PAIR_CODE
+})
