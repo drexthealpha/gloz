@@ -54,6 +54,24 @@ try {
   await waitUp(`${SIM}/api/ping`)
   await waitLog('[gloz] ready', 60000)
   await sleep(2500)
+  if (LIVE) {
+    // Real messages: the console says when to send each one, from a person other than the wearer.
+    const ask = (s) => console.log(`>>> now: ${s}`)
+    ask('send one Telegram message to the wearer')
+    await scene('A real Telegram message arrives with its reply drafted by Claude: nothing to press yet.', 20000)
+    await scene('Double tap: the next of three drafts.', 5000, () => input('double_click'))
+    await scene('Tap: it goes out; for 2 s, swipe up takes it back.', 6000, () => input('click'))
+    ask('send one Slack message in the picked channel')
+    await scene('Slack: the next message, drafted in the language it was written in.', 20000)
+    await scene('Tap: sent in the same Slack thread, under your own name.', 6000, () => input('click'))
+    ask('send one Discord message in the picked channel')
+    await scene('Discord: the bot reads only the servers and channels you chose.', 20000)
+    await scene('Swipe down: skipped; it stays unread on your phone.', 5000, () => input('down'))
+    ask('send one more Discord message')
+    await scene('The next one. No signal: the reply waits on the phone.', 20000, async () => { await sleep(14000); kill(be); await sleep(500); await input('click') })
+    await scene('The link is back: the saved reply goes out by itself.', 9000, async () => { be = backend() })
+    await scene('Double tap at home: Gloz closes.', 4000, () => input('double_click'))
+  } else {
   await scene('A new message on the glasses. Plain G2 text drops Arabic; Gloz draws it, one line at a time.', 7000)
   await scene('Tap: the reply an AI drafted, shown in your language.', 4500, () => input('click'))
   await scene('Swipe or the ring: another reply, then a third. Pick one.', 6000, async () => { await input('down'); await sleep(2500); await input('down') })
@@ -72,6 +90,7 @@ try {
   await scene('Tap opens it. Hold and say anything: a task, a note, directions, a question.', 5000, () => input('click'))
   await scene('Double tap: home.', 3500, () => input('double_click'))
   await scene('Double tap at home: Gloz closes.', 3500, () => input('double_click'))
+  }
 } finally { kill(sim); kill(vite); kill(be) }
 
 // Join: each scene's frames over black, scaled 2x, with its caption under the glasses.
