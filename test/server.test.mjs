@@ -338,9 +338,15 @@ test('the server publishes from its own log, without message text: arrival to sh
   const { app, call } = await boot(svc, { draft, ready: () => true })
   try {
     const { json: { token } } = await call('/pair', { code: app.pairCode() })
+    // A message that arrives before any glasses ask (switched off) is not timed: its wait says nothing of Gloz's speed.
+    svc.push(msg(9, 'while off'))
+    await app.pollOnce()
+    await call('/inbox?after=0&lang=en', null, token)
+    assert.equal((await call('/stats')).json.samples.shown, 0)
     svc.push(msg(1, 'lunch?'))
     await app.pollOnce()
-    const r = (await call('/inbox?after=0&lang=en', null, token)).json
+    const r = { msgs: (await call('/inbox?after=0&lang=en', null, token)).json.msgs.filter(m => m.text === 'lunch?') }
+    assert.equal((await call('/stats')).json.samples.shown, 1)
     // The glasses say how long the reply waited since the tap: the 2 s undo window.
     await call('/send', { key: 'k1', id: r.msgs[0].id, text: r.msgs[0].draft.text, waited: 2000 }, token)
     const st = (await call('/stats')).json

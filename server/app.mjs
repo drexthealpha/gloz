@@ -66,6 +66,9 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
   }
   const lastFrom = new Map()   // sender name -> { source, chat, ref, at }
   const arrivedAt = new Map()   // id -> when the server got it, until the glasses have it
+  // Arrival to shown is timed only for messages that arrive while glasses are connected (they asked within a
+  // minute): a message that waited for glasses to be switched on says nothing about how fast Gloz is.
+  let askedAt = -Infinity
   const book = { shown: [], delivered: [], tapped: [], sent: 0, asDrafted: 0 }
   const keep = (a, v) => { a.push(v); if (a.length > 500) a.shift() }
   const median = a => { if (!a.length) return null; const b = [...a].sort((x, y) => x - y); const k = b.length >> 1; return b.length % 2 ? b[k] : Math.round((b[k - 1] + b[k]) / 2) }
@@ -75,7 +78,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
     state.refs[m.id] = { source: m.source, ref: m.ref, at: m.at }
     dirty = true
     inbox.push({ seq: ++seq, id: m.id })
-    arrivedAt.set(m.id, now())
+    if (now() - askedAt < 60000) arrivedAt.set(m.id, now())
     for (const w of waiters) w()
     waiters.clear()
     const key = `${m.source}:${m.chat}`
@@ -235,6 +238,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
   }
 
   async function inboxSince({ url }) {
+    askedAt = now()
     const after = Number(url.searchParams.get('after') || 0)
     // ?wait=N (up to 25 s): with nothing new, the answer waits until a message comes, so it shows at once.
     const wait = Math.min(25, Number(url.searchParams.get('wait') || 0))

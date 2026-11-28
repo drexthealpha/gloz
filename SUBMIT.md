@@ -23,7 +23,7 @@ The form opens after signing in to DoraHacks, so these follow the fields a DoraH
 
 **The problem.** The one message that matters arrives while you are in a meeting, walking or driving. Today that means taking out the phone, finding the chat, reading, typing and sending.
 
-**Who it is for.** People whose work runs in Telegram, Slack or Discord chats and who need to answer the one message that matters without taking out the phone.
+**Who it is for.** People whose work runs in Telegram, Slack or Discord chats, first of all the executive who wears G2 all day, and who need to answer the one message that matters without taking out the phone.
 
 **How it works.** Only the chats you pick reach your Even G2. A new message arrives on the lens with its reply already drafted by AI, in the sender's language: who wrote, the message (a long one, over 280 characters, starts with one sentence of what it wants), and the reply. The most pressing message comes first. One tap on the glasses or the R1 ring sends it, with 2 seconds to take it back; double tap shows another of three drafts; swipe skips. Hold and say a few words to have the reply rewritten. Ten minutes before your next Google Calendar meeting, a card shows who and when with a short brief (the first line of the event), and "On my way." ready to send in the chat where that person last wrote. Keys and AI calls stay on your own Gloz server; the glasses app only talks to it, and message text is not stored after you reply.
 
