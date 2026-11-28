@@ -23,7 +23,7 @@ const FONT = process.platform === 'win32' ? 'C\\:/Windows/Fonts/segoeui.ttf' : '
 const LIVE = process.argv.includes('--live')
 function backend() {
   // Live: the server's own data folder, where the setup page keeps the sign-ins (server/data); sample: a fresh one.
-  const env = { ...process.env, PORT: '8787', GLOZ_PAIR_CODE: CODE, GLOZ_DATA: LIVE ? join(ROOT, 'server', 'data') : join(OUT, 'data'), ...(LIVE ? {} : { GLOZ_SAMPLE: '1' }) }
+  const env = { ...process.env, PORT: '8787', GLOZ_PAIR_CODE: CODE, GLOZ_DATA: LIVE ? join(ROOT, 'server', 'data') : join(OUT, 'data'), ...(LIVE ? { GLOZ_STT_LOCAL: '0' } : { GLOZ_SAMPLE: '1' }) }
   return spawn(process.execPath, [...(LIVE ? ['--env-file-if-exists=.env'] : []), 'server/index.mjs'], { cwd: ROOT, env, stdio: 'ignore' })
 }
 
@@ -80,6 +80,11 @@ try {
     const a1 = await nextMessage('send one Telegram message to the wearer')
     await scene(`A real ${a1} message arrives with its reply drafted by Claude: nothing to press yet.`, 6000)
     await scene('Double tap: the next of three drafts.', 5000, () => input('double_click'))
+    // Voice: the wearer holds, says a few words into the microphone (the simulator listens on this computer's own),
+    // lets go, and Claude writes a new reply from them; it still waits for the tap.
+    await scene('Hold and say a few words: Claude writes a new reply from them. It still waits for your tap.', 9000, async () => {
+      await input('long_press'); ask('SPEAK NOW into the microphone, for example: "say yes, three pm"'); await sleep(5000); await input('long_press_release')
+    })
     await scene(`Tap: it goes out in the same ${a1} chat; for 2 s, swipe up takes it back.`, 6000, () => input('click'))
     const a2 = await nextMessage('send one Slack message in the picked channel')
     await scene(`${a2}: the next message, drafted in the language it was written in.`, 6000)
