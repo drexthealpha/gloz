@@ -98,6 +98,7 @@ test('Gmail: reads the new part of an unread mail, replies in the same thread, m
   process.env.GLOZ_GOOGLE_CLIENT_ID = 'a'
   process.env.GLOZ_GOOGLE_CLIENT_SECRET = 'b'
   process.env.GLOZ_GOOGLE_REFRESH_TOKEN = 'c'
+  process.env.GLOZ_GMAIL = '1'
   const body = Buffer.from('Can we sign Friday?\r\n\r\nOn Mon, Ana wrote:\r\n> earlier text').toString('base64url')
   replies = [
     { match: 'oauth2.googleapis.com/token', body: { access_token: 'tok', expires_in: 3600 } },
@@ -263,4 +264,14 @@ test('speech on a 512 MB host: no local model, Whisper at NEAR AI on the demo cr
   await assert.rejects(stt.transcribe(Buffer.alloc(32000), 'en'))
   assert.equal(near.out, true)
   near.out = false; near.spent = 0
+})
+
+test('a Google sign-in for the calendar alone does not start the Gmail reader; GLOZ_GMAIL=1 asks for it', async () => {
+  Object.assign(process.env, { GLOZ_GOOGLE_CLIENT_ID: 'a', GLOZ_GOOGLE_CLIENT_SECRET: 'b', GLOZ_GOOGLE_REFRESH_TOKEN: 'c' })
+  delete process.env.GLOZ_GMAIL
+  const { gmail } = await load()
+  assert.equal(gmail(), null)
+  process.env.GLOZ_GMAIL = '1'
+  assert.equal((await load()).gmail().name, 'gmail')
+  delete process.env.GLOZ_GMAIL
 })

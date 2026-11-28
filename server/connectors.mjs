@@ -167,7 +167,8 @@ export function discord() {
 // --- Gmail (OAuth refresh token; see server/google-auth.mjs) ----------------
 export function gmail() {
   const { GLOZ_GOOGLE_CLIENT_ID: id, GLOZ_GOOGLE_CLIENT_SECRET: secret, GLOZ_GOOGLE_REFRESH_TOKEN: refresh } = env
-  if (!id || !secret || !refresh) return null
+  // Only when asked for (GLOZ_GMAIL=1): a Google sign-in for the calendar alone must not start a mail reader it cannot use.
+  if (env.GLOZ_GMAIL !== '1' || !id || !secret || !refresh) return null
   let access = '', until = 0
   async function auth() {
     if (Date.now() < until) return access
