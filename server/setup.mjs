@@ -156,7 +156,7 @@ const gramTelegram = {
 const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Set up Gloz</title>
 <style>body{font:18px/1.5 system-ui,sans-serif;max-width:34rem;margin:0 auto;padding:16px;background:#fff;color:#111}@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
 h1{font-size:1.5rem}section{border:1px solid #8885;border-radius:12px;padding:12px 16px;margin:12px 0}input,button,a.b{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #888;margin:4px 0}button,a.b{background:#1f6f3a;color:#fff;border-color:#1f6f3a;text-decoration:none;display:inline-block}
-.ok{color:#1f8f4a;font-weight:600}.err{color:#c33}label{display:block}code{font-size:1.6rem;letter-spacing:.15em}</style></head><body>
+[hidden]{display:none!important}.ok{color:#1f8f4a;font-weight:600}.err{color:#c33}label{display:block}code{font-size:1.6rem;letter-spacing:.15em}</style></head><body>
 <h1>Set up Gloz</h1>
 <p>Open this page in your phone's own browser. 1: type the setup code your Gloz server shows when it starts. 2: connect each service. 3: type the pairing code on the glasses.</p>
 <form id="login"><label>Setup code <input id="sc" autocomplete="off" required></label><button>Continue</button><p id="lerr" class="err"></p></form>
