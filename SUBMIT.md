@@ -1,5 +1,24 @@
 # Gloz: submission
 
+## DoraHacks fields, ready to paste
+
+The form opens after signing in to DoraHacks, so these follow the fields a DoraHacks build usually asks for; check each against the form when you open it.
+
+| Field | Paste this |
+|---|---|
+| Build name | Gloz |
+| Tagline | The one message that matters, answered from your Even G2 with one tap. |
+| Category / track | 01 Messaging & News (main), 04 AI Assistants & Work (second), Best Telegram integration |
+| GitHub | https://github.com/drexthealpha/gloz |
+| Website / live demo | https://drexthealpha.github.io/gloz/ |
+| Demo video | https://drexthealpha.github.io/gloz/gloz-demo.mp4 |
+| Packaged build (.ehpk) | https://github.com/drexthealpha/gloz/releases/latest/download/gloz.ehpk |
+| Server status | https://stats.uptimerobot.com/ycGWGNrabN |
+| Is this an AI agent? | No: an app for the glasses; AI (Claude) drafts replies, and nothing is sent without the wearer's tap or word. |
+| Description | The short description below, as it is. |
+| Feature requests | The five below, as they are. |
+| Team | drexthealpha (1 person) |
+
 ## Short description
 
 **The problem.** The one message that matters arrives while you are in a meeting, walking or driving. Today that means taking out the phone, finding the chat, reading, typing and sending.
@@ -20,4 +39,4 @@
 4. **Discord: direct messages with the user's consent.** Bots can only read and reply in servers, so Gloz cannot show or answer a Discord direct message. An OAuth scope a user grants for their own DMs would close that gap.
 5. **Discord: post a reply as the user who approved it.** A bot can only post under its own name, so a reply sent from the glasses shows as the bot, and Gloz has to write "from <name> via G2" into it. A consented "on behalf of" post would show the reply as the person's own.
 
-Owner: drexthealpha · reviewed 2026-11-27
+Owner: drexthealpha · reviewed 2026-11-28
