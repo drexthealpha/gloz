@@ -21,7 +21,7 @@ People whose work runs in Telegram, Slack or Discord chats and who need to answe
 
 ## How it works on the glasses
 
-One thing on the glasses at a time: who wrote, one line of what they said, and the reply Gloz drafted under it. Nothing to press until you want to send.
+One thing on the glasses at a time: who wrote, what they said (a long message starts with one sentence of what it wants), and the reply Gloz drafted under it. Nothing to press until you want to send.
 
 | You | Gloz |
 |---|---|
