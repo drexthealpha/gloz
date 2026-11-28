@@ -343,7 +343,22 @@ ${text}`), by }
   // Published from the server's own log, against the targets: arrival to shown under 2 s, send to delivered under 1 s.
   const stats = async () => [200, { arrivalToShownMs: median(book.shown), sendToDeliveredMs: median(book.delivered), targets: { arrivalToShownMs: 2000, sendToDeliveredMs: 1000 }, repliesSent: book.sent, sentAsDrafted: book.sent ? Math.round(100 * book.asDrafted / book.sent) : null, samples: { shown: book.shown.length, delivered: book.delivered.length } }]
   // The bare address answers like /health, so a judge or an uptime check opening it sees the server is up.
-  const OPEN = { 'GET /': health_, 'GET /health': health_, 'GET /stats': stats, 'POST /health': health_, 'POST /pair': pair }
+  // The public demo page asks here for a live draft of one of its sample messages, so no key is ever in the page:
+  // the server's own key, the same spend limit as every other call, and at most 30 drafts an hour from one address.
+  const demoHits = new Map()
+  async function demoDraft({ req }) {
+    if (!ai.ready()) return [503, { error: 'no AI key on this server' }]
+    const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim()
+    const k = `${ip} ${Math.floor(now() / 3600000)}`
+    if ((demoHits.get(k) || 0) >= 30) return [429, { error: 'at most 30 live drafts an hour from one address' }]
+    if (demoHits.size > 5000) demoHits.clear()
+    demoHits.set(k, (demoHits.get(k) || 0) + 1)
+    const { from, chat, text, ask } = await body(req)
+    const cut = (v, n) => String(v || '').slice(0, n)
+    if (!String(text || '').trim()) return [400, { error: 'no message' }]
+    try { return [200, await ai.draft({ from: cut(from, 60), chat: cut(chat, 60), text: cut(text, 600) }, [], cut(ask, 200), 'en')] } catch (e) { return [503, { error: String(e.message || e) }] }
+  }
+  const OPEN = { 'POST /demo/draft': demoDraft, 'GET /': health_, 'GET /health': health_, 'GET /stats': stats, 'POST /health': health_, 'POST /pair': pair }
   const PAIRED = { 'GET /inbox': inboxSince, 'POST /draft': draftReply, 'POST /send': sendReply, 'POST /read': markRead, 'POST /stt': speech, 'POST /listen': listen, 'POST /unpair': unpair, 'POST /forget': forget }
 
   async function handle(req, res) {

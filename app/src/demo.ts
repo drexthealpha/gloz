@@ -2,7 +2,6 @@
 // 576 x 288 green screen on the page) and a stand-in backend holding sample
 // messages. Nothing to install, no sign-in.
 import { mountControls } from './demo-controls.tsx'
-import { DRAFT_SYSTEM } from './core/prompt.ts'
 import { runGloz } from './app.ts'
 import { sampleDash } from './modes/dash.ts'
 import { sampleTasks } from './modes/tasks.ts'
@@ -110,26 +109,16 @@ const SAMPLES: Record<string, (body: any) => any> = { dash: sampleDash, tasks: h
   // A real forecast from Open-Meteo (it allows calls from a web page); with no position given, London's, named as such.
   weather: async (b: any) => b?.lat == null ? { ...(await weatherNow({ lat: 51.507, lon: -0.128 }, { env: {} })), source: 'London (no position shared)' } : weatherNow(b, { env: {} }),
   news: () => sampleNews }
-// The visitor's own OpenRouter key, for live drafts: kept in this tab only (sessionStorage), sent only to OpenRouter.
-let aiKey = ''
-try { aiKey = sessionStorage.getItem('gloz.demo.key') || '' } catch {}
+// Live drafts come from the Gloz server, which holds the only key (Claude, with its spend limit); this page holds none.
+const SERVER = 'https://gloz-hf9z.onrender.com'
 const keyNote = (t: string) => { const n = document.getElementById('keynote'); if (n) n.textContent = t }
 async function liveDraft(from: string, chat: string, text: string, ask = '') {
-  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${aiKey}`, 'content-type': 'application/json', 'x-title': 'Gloz demo' },
-    body: JSON.stringify({ model: 'openrouter/auto', provider: { data_collection: 'deny' }, messages: [
-      { role: 'system', content: DRAFT_SYSTEM.replace('WEARER_LANG', 'English') },
-      { role: 'user', content: [`Chat: ${chat}`, `${from}: ${text}`, ask ? `Wearer's instruction: ${ask}` : 'Wearer gave no instruction.'].join('\n') },
-    ] }),
-  })
+  const r = await fetch(`${SERVER}/demo/draft`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from, chat, text, ask }), signal: AbortSignal.timeout(12000) })
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
-  const out = (await r.json()).choices?.[0]?.message?.content || ''
-  const j = JSON.parse((out.match(/\{[\s\S]*\}/) || [out])[0])
-  keyNote('Replies are written now by OpenRouter with your key.')
-  const first = { text: String(j.reply).trim(), gloss: j.gloss ? String(j.gloss).trim() : undefined }
-  const alts = [first, ...(Array.isArray(j.alts) ? j.alts : []).filter((a: any) => a?.reply).slice(0, 2).map((a: any) => ({ text: String(a.reply).trim(), gloss: a.gloss ? String(a.gloss).trim() : undefined }))]
-  return { ...first, lang: undefined, by: 'ai' as const, ...(alts.length > 1 && !ask ? { alts } : {}) }
+  const j = await r.json()
+  if (j.by !== 'ai') throw new Error('no AI on the server')
+  keyNote('Replies are written live by Claude on the Gloz server; no key is in this page.')
+  return { text: String(j.text), gloss: j.gloss, lang: j.lang, by: 'ai' as const, ...(Array.isArray(j.alts) && !ask ? { alts: j.alts } : {}) }
 }
 
 class DemoApi implements Api {
@@ -146,13 +135,13 @@ class DemoApi implements Api {
     return { msgs: after ? [] : (samples as unknown as Msg[]).map((m, i) => ({ ...m, at: Date.now() - i * 60000 })), after: 1 }
   }
   async draft(id: string, _lang: string, ask?: string) {
-    if (ask && aiKey) { const m = (samples as any[]).find(x => x.id === id); try { const d = await liveDraft(m.from, m.chat, m.text, ask); this.glosses[id] = d.gloss; return d } catch {} }
+    if (ask) { const m = (samples as any[]).find(x => x.id === id); try { const d = await liveDraft(m.from, m.chat, m.text, ask); this.glosses[id] = d.gloss; return d } catch {} }
     if (ask) { this.glosses[id] = undefined; return { text: ask, lang: /[^\u0000-\u024F]/.test(ask) ? undefined : 'en', by: 'default' as const } }
     if (!this.online) throw new Error('offline')
     await new Promise(r => setTimeout(r, 350))
     const m = (samples as any[]).find(x => x.id === id)
-    // With the visitor's own key, the draft is written now by OpenRouter, under Gloz's own draft rules.
-    if (aiKey) { try { const d = await liveDraft(m.from, m.chat, m.text); this.glosses[id] = d.gloss; return d } catch (e) { keyNote(`OpenRouter refused or failed (${String((e as Error).message).slice(0, 60)}); showing the holding reply`) } }
+    // Written live by Claude on the Gloz server; if it cannot answer, the reply written ahead of time.
+    try { const d = await liveDraft(m.from, m.chat, m.text); this.glosses[id] = d.gloss; return d } catch { keyNote("The Gloz server did not answer, so this reply was written ahead of time by Claude under Gloz's own draft rules.") }
     // Drafts written by the AI model ahead of time (scripts/demo-drafts.mjs), when present.
     const d = m.draft ? { text: m.draft, gloss: m.gloss, lang: m.draftLang, by: 'ai' as const, alts: (demoAlts as Record<string, { text: string; gloss?: string }[]>)[m.id] } : { text: m.holding, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, lang: m.lang, by: 'default' as const }
     this.glosses[id] = d.gloss
@@ -243,7 +232,7 @@ const sayBox = document.getElementById('say') as HTMLFormElement
 const sayIn = document.getElementById('sayin') as HTMLInputElement
 const sayLabel = sayBox.querySelector('label')!
 // Where the browser can listen, the label offers it.
-if ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) sayLabel.textContent = 'Say it with Speak, or type it. With your OpenRouter key below, it becomes a reply in their language.'
+if ((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition) sayLabel.textContent = 'Say it with Speak, or type it. Claude on the Gloz server turns it into a reply in their language.'
 const sayText = sayLabel.textContent
 api.heard = () => new Promise(res => {
   sayBox.hidden = false
@@ -269,17 +258,6 @@ api.heard = () => new Promise(res => {
     res(words)
   }
 })
-
-// The key field: saved for this tab only; an empty field goes back to the holding reply.
-const keyForm = document.getElementById('key') as HTMLFormElement
-const keyIn = document.getElementById('keyin') as HTMLInputElement
-if (aiKey) keyNote('Replies are written now by OpenRouter with your key.')
-keyForm.onsubmit = e => {
-  e.preventDefault()
-  aiKey = keyIn.value.trim(); keyIn.value = ''
-  try { if (aiKey) sessionStorage.setItem('gloz.demo.key', aiKey); else sessionStorage.removeItem('gloz.demo.key') } catch {}
-  keyNote(aiKey ? 'Key kept in this tab. The next reply you open is written by OpenRouter.' : "Without a key, the drafts shown were written ahead of time by an AI model (Claude) under Gloz's own draft rules.")
-}
 
 // Speak: where the browser has speech recognition, the words can be said instead of typed.
 const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition

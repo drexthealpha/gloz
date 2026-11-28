@@ -14,7 +14,7 @@ const toggle = `${big} aria-pressed:border-destructive aria-pressed:bg-destructi
 export function mountControls() {
   render(
     <form id="say" hidden className="mt-2.5 flex flex-wrap items-center gap-2">
-      <Label htmlFor="sayin" className="basis-full text-base font-normal text-muted-foreground">Type what you would say. With your OpenRouter key below, it becomes a reply in their language.</Label>
+      <Label htmlFor="sayin" className="basis-full text-base font-normal text-muted-foreground">Type what you would say. Claude on the Gloz server turns it into a reply in their language.</Label>
       <Input id="sayin" placeholder="Type your words" aria-label="What you would say" className="h-12 min-w-0 flex-1 text-lg text-foreground" />
       <Button className={filled}>Done</Button>
       <Button type="button" id="saymic" variant="outline" className={big} hidden>Speak</Button>
@@ -38,12 +38,7 @@ export function mountControls() {
         <Button id="mute" variant="outline" className={big}>Mute this chat</Button>
         <Button id="unmute" variant="outline" className={big} hidden>Unmute all chats</Button>
       </div>
-      <form id="key" className="mt-3 flex flex-wrap items-center justify-center gap-2">
-        <Label htmlFor="keyin" className="basis-full justify-center text-center text-base font-normal">Real AI drafts: paste your own OpenRouter key. It stays in this tab and goes only to OpenRouter.</Label>
-        <Input id="keyin" type="password" autoComplete="off" dir="ltr" placeholder="sk-or-..." aria-describedby="keynote" className="h-12 min-w-0 flex-1 text-lg text-foreground" />
-        <Button className={filled}>Use my key</Button>
-        <p id="keynote" aria-live="polite" className="m-0 basis-full text-center text-base text-muted-foreground">Without a key, the drafts shown were written ahead of time by an AI model (Claude) under Gloz's own draft rules.</p>
-      </form>
+      <p id="keynote" aria-live="polite" className="m-0 mt-3 text-center text-base text-muted-foreground">Replies are written live by Claude on the Gloz server; no key is in this page.</p>
     </>,
     document.getElementById('row-slot')!,
   )

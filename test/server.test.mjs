@@ -351,3 +351,19 @@ test('the server publishes from its own log, without message text: arrival to sh
     assert.doesNotMatch(JSON.stringify(st), /lunch/)
   } finally { app.server.close() }
 })
+
+test('the public demo page gets a live draft from the server, never holding a key: no key on the server means 503, and one address gets 30 an hour', async () => {
+  const none = await boot(fakeService())
+  assert.equal((await none.call('/demo/draft', { from: 'Sam', chat: 'Board', text: 'Lunch?' })).status, 503)
+  none.app.server.close()
+  const asked = []
+  const { app, call } = await boot(fakeService(), { ready: () => true, draft: async (m, thread, ask) => { asked.push({ m, ask }); return { text: 'Yes, 1pm works.', by: 'ai' } } })
+  const r = await call('/demo/draft', { from: 'Sam', chat: 'Board', text: 'Lunch?' + 'x'.repeat(2000), ask: 'say yes' })
+  assert.deepEqual([r.status, r.json.text, r.json.by], [200, 'Yes, 1pm works.', 'ai'])
+  assert.equal(asked[0].m.text.length, 600)
+  assert.equal(asked[0].ask, 'say yes')
+  assert.equal((await call('/demo/draft', { from: 'Sam', chat: 'Board', text: '' })).status, 400)
+  for (let i = 0; i < 28; i++) await call('/demo/draft', { from: 'Sam', chat: 'Board', text: `n${i}` })
+  assert.equal((await call('/demo/draft', { from: 'Sam', chat: 'Board', text: 'one more' })).status, 429)
+  app.server.close()
+})
