@@ -9,7 +9,8 @@ const env = process.env
 function providers() {
   const list = []
   if (env.GLOZ_OPENROUTER_KEY) list.push({ name: 'openrouter', url: 'https://openrouter.ai/api/v1/chat/completions', key: env.GLOZ_OPENROUTER_KEY, model: env.GLOZ_OPENROUTER_MODEL || 'openrouter/auto', kind: 'openai' })
-  if (env.GLOZ_ANTHROPIC_KEY) list.push({ name: 'claude', url: 'https://api.anthropic.com/v1/messages', key: env.GLOZ_ANTHROPIC_KEY, model: env.GLOZ_ANTHROPIC_MODEL || 'claude-sonnet-5-5', kind: 'anthropic' })
+  // Claude: one small model (Claude Haiku 5.5), answers capped at 400 tokens, and a hard stop at the spend limit (claude below).
+  if (env.GLOZ_ANTHROPIC_KEY && !claude.out) list.push({ name: 'claude', url: 'https://api.anthropic.com/v1/messages', key: env.GLOZ_ANTHROPIC_KEY, model: env.GLOZ_ANTHROPIC_MODEL || 'claude-haiku-5-5', kind: 'anthropic' })
   if (env.GLOZ_OPENAI_KEY) list.push({ name: 'chatgpt', url: 'https://api.openai.com/v1/chat/completions', key: env.GLOZ_OPENAI_KEY, model: env.GLOZ_OPENAI_MODEL || 'gpt-4.1-mini', kind: 'openai' })
   // The public demo's provider: a fixed credit, so one small model, capped answers, and a hard stop (near below).
   if (env.GLOZ_NEARAI_KEY && !near.out) list.push({ name: 'nearai', url: 'https://cloud-api.near.ai/v1/chat/completions', key: env.GLOZ_NEARAI_KEY, model: env.GLOZ_NEARAI_MODEL || 'Qwen/Qwen3.6-35B-A3B-FP8', kind: 'openai' })
@@ -23,6 +24,15 @@ const POLICY = {
   chatgpt: ['ChatGPT (OpenAI)', 'https://openai.com/policies/privacy-policy/'], openrouter: ['OpenRouter', 'https://openrouter.ai/privacy'],
 }
 export function aiProvider() { const p = providers()[0]; return p ? { name: POLICY[p.name][0], policy: POLICY[p.name][1] } : null }
+
+// Claude is paid per token: spend is counted from the tokens each answer reports, at Claude Haiku 5.5's list price
+// (USD 0.10 in, 0.50 out per million tokens), and every AI call stops at USD 150 of use. Then drafts are the holding reply.
+export const claude = {
+  spent: 0, out: false,
+  budget: Number(env.GLOZ_ANTHROPIC_BUDGET_USD || 150),
+  price: (env.GLOZ_ANTHROPIC_PRICE || '0.10,0.50').split(',').map(Number),
+  add(u) { if (!u) return; this.spent += ((u.input_tokens || 0) * this.price[0] + (u.output_tokens || 0) * this.price[1]) / 1e6; if (this.spent >= this.budget) this.out = true },
+}
 
 // NEAR AI credit cannot be topped up: spend is counted from the tokens each answer reports, at the model's list
 // price (USD per million tokens, input and output), and calls stop before the budget is gone, or at once when
@@ -44,9 +54,10 @@ async function call(p, system, user, timeoutMs = 15000) {
   const t = setTimeout(() => ctl.abort(), timeoutMs)
   try {
     if (p.kind === 'anthropic') {
-      const r = await fetch(p.url, { method: 'POST', signal: ctl.signal, headers: { 'x-api-key': p.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: p.model, max_tokens: 400, system, messages: [{ role: 'user', content: user }] }) })
+      const r = await fetch(p.url, { method: 'POST', signal: ctl.signal, headers: { 'x-api-key': p.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: p.model, max_tokens: 400, thinking: { type: 'disabled' }, system, messages: [{ role: 'user', content: user }] }) })
       if (!r.ok) throw new Error(`${p.name} ${r.status}`)
       const j = await r.json()
+      claude.add(j.usage)
       return j.content.map(c => c.text || '').join('')
     }
     const r = await fetch(p.url, { method: 'POST', signal: ctl.signal, headers: { authorization: `Bearer ${p.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: p.model, max_tokens: 400, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], ...(p.name === 'openrouter' ? { provider: { data_collection: 'deny' } } : {}) }) })

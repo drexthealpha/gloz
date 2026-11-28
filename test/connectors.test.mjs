@@ -155,6 +155,40 @@ test('Telegram: the listener asks Telegram to hold the request open and pushes e
   assert.match(calls[0].url, /timeout=25/)
 })
 
+test('Claude: one small model, thinking off, 400 tokens at most, the same question never paid twice, and every call stops at the spend limit', async () => {
+  const saved = { ...process.env }
+  for (const k of ['GLOZ_NEARAI_KEY', 'GLOZ_OPENROUTER_KEY', 'GLOZ_OPENAI_KEY']) delete process.env[k]
+  process.env.GLOZ_ANTHROPIC_KEY = 'k'
+  // The real limit is USD 150; a tiny one here so two answers reach it.
+  process.env.GLOZ_ANTHROPIC_BUDGET_USD = '0.0004'
+  const sent = []
+  globalThis.fetch = async (url, opts) => {
+    sent.push({ url: String(url), body: JSON.parse(opts.body) })
+    // 1,000 tokens in and 300 out: USD 0.00025 at 0.10 and 0.50 a million.
+    return { ok: true, status: 200, json: async () => ({ content: [{ type: 'text', text: '{"reply":"Yes.","importance":4,"line":"lunch"}' }], usage: { input_tokens: 1000, output_tokens: 300 } }) }
+  }
+  const ai = await import(`../server/ai.mjs?${Math.random()}`)
+  assert.equal(ai.aiProvider().name, 'Claude (Anthropic)')
+  assert.equal(ai.aiProvider().policy, 'https://www.anthropic.com/legal/privacy')
+  const m = { chat: 'Board', from: 'Sam', text: 'Lunch friday?' }
+  const a = await ai.draft(m, [], '', 'en')
+  assert.equal(a.text, 'Yes.')
+  assert.equal(sent[0].url, 'https://api.anthropic.com/v1/messages')
+  assert.equal(sent[0].body.model, 'claude-haiku-5-5')
+  assert.equal(sent[0].body.max_tokens, 400)
+  assert.deepEqual(sent[0].body.thinking, { type: 'disabled' })
+  assert.ok(Math.abs(ai.claude.spent - 0.00025) < 1e-12)
+  await ai.draft(m, [], '', 'en')
+  assert.equal(sent.length, 1)
+  await ai.draft({ ...m, text: 'Dinner then?' }, [], '', 'en')
+  assert.equal(sent.length, 2)
+  assert.equal(ai.claude.out, true)
+  const after = await ai.draft({ ...m, text: 'Breakfast?' }, [], '', 'en')
+  assert.equal(sent.length, 2)
+  assert.equal(after.by, 'default')
+  process.env = saved
+})
+
 test('NEAR AI demo credit: one small model, 400 tokens at most, the same question never paid twice, and a hard stop at the budget', async () => {
   process.env.GLOZ_NEARAI_KEY = 'k'
   process.env.GLOZ_NEARAI_BUDGET_USD = '0.001'

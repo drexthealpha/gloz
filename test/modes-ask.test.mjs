@@ -76,7 +76,7 @@ test('ask server: answers in the wearer language with history, falls through pro
   }
   try {
     const r = await handle({ q: 'Und der K2?', lang: 'de', history: [{ q: 'Everest?', a: '8849 m' }, { q: '', a: 'skip me' }] }, { env: { GLOZ_OPENROUTER_KEY: 'x', GLOZ_ANTHROPIC_KEY: 'y' } })
-    assert.deepEqual(r, { q: 'Und der K2?', a: 'Achttausend Meter.', by: 'claude-sonnet-5-5' })   // the answer names the model that wrote it
+    assert.deepEqual(r, { q: 'Und der K2?', a: 'Achttausend Meter.', by: 'claude-haiku-5-5' })   // the answer names the model that wrote it
     assert.equal(seen.length, 2)
     const b = seen[1].body
     assert.match(b.system, /German/)

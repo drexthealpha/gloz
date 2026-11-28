@@ -5,6 +5,20 @@
 **Try it now, no install, no sign-in:** https://drexthealpha.github.io/gloz/ (the glasses) and https://drexthealpha.github.io/gloz/phone/ (the phone screens; any 6 digits pair there) · **Video, <!-- gen:video -->129 s<!-- /gen -->, in the Even Hub simulator:** https://drexthealpha.github.io/gloz/gloz-demo.mp4 · **Package:** [gloz.ehpk](https://github.com/drexthealpha/gloz/releases/latest/download/gloz.ehpk)
 Click to tap, scroll to swipe, hold to speak, double click to close. "Cut the signal" shows a reply waiting through a drop. The replies there were drafted ahead of time by an AI model (Claude) under Gloz's own draft rules; paste your own OpenRouter key on the page for live drafts.
 
+## Short description
+
+**The problem.** The one message that matters arrives while you are in a meeting, walking or driving. Today that means taking out the phone, finding the chat, reading, typing and sending.
+
+**Who it is for.** People whose work runs in Telegram, Slack or Discord chats and who need to answer the one message that matters without taking out the phone.
+
+**How it works.** Only the chats you pick reach your Even G2. A new message arrives on the lens with its reply already drafted by AI, in the sender's language: who wrote, one line of what they want, and the reply. The most pressing message comes first. One tap on the glasses or the R1 ring sends it, with 2 seconds to take it back; double tap shows another of three drafts; swipe skips. Hold and say a few words to have the reply rewritten. Ten minutes before your next Google Calendar meeting, a card shows who and when, with "On my way." ready to send in the chat where that person last wrote. Keys and AI calls stay on your own Gloz server; the glasses app only talks to it, and message text is not stored after you reply.
+
+**Track.** Main: 01 Messaging & News (Telegram, Slack, Discord). Second: 04 AI Assistants & Work (Google Calendar, for the meeting card, in the same flow). Also enters Best Telegram integration.
+
+## Who it is for
+
+People whose work runs in Telegram, Slack or Discord chats and who need to answer the one message that matters without taking out the phone.
+
 ## How it works on the glasses
 
 One thing on the glasses at a time: who wrote, one line of what they said, and the reply Gloz drafted under it. Nothing to press until you want to send.
@@ -32,7 +46,7 @@ Past the last message is your day (meetings, tasks, weather and more, each a lin
 Nothing is sent without your tap or your word. Text is drawn as an image with the phone's own fonts, so Arabic, Persian, Hindi, Thai and Hebrew show on the glasses, at the size you pick (7 sizes; the largest fills the whole display). A reply written in a language you do not read is shown to you by its meaning. Replies wait in a saved outbox through any drop and go out when the link is back.
 The phone page follows your language too: Arabic, Persian, Hindi, Thai, Hebrew, Japanese, Korean, Chinese and Russian, right to left where the script is ([app/public/lang](app/public/lang); translated by Claude, not yet reviewed by native speakers).
 
-Messages come from **Telegram (your account or a bot), Slack, Discord and Gmail**, straight from each service to Gloz's own server, so Gloz needs no access to the phone's notifications. Drafts come from **Claude, ChatGPT or any OpenRouter model** on your own key, or NEAR AI in the public demo. Speech to text runs on Gloz's own backend (Whisper; [its languages](https://github.com/openai/whisper#available-models-and-languages)), and replies are drafted in the language of the message. The backend holds every key; the glasses app holds only a pairing token. Each connector is tested against the service's documented replies with no keys ([test/connectors.test.mjs](test/connectors.test.mjs)); a run on live accounts needs your own keys in `.env`.
+Messages come from **Telegram (your account or a bot), Slack, Discord and Gmail**, straight from each service to Gloz's own server, so Gloz needs no access to the phone's notifications. Drafts come from **Claude, ChatGPT or any OpenRouter model** on your own key; the public demo uses Claude. Speech to text runs on Gloz's own backend (Whisper; [its languages](https://github.com/openai/whisper#available-models-and-languages)), and replies are drafted in the language of the message. The backend holds every key; the glasses app holds only a pairing token. Each connector is tested against the service's documented replies with no keys ([test/connectors.test.mjs](test/connectors.test.mjs)); a run on live accounts needs your own keys in `.env`.
 
 ## For judges: where to look
 
@@ -41,8 +55,8 @@ Messages come from **Telegram (your account or a bot), Slack, Discord and Gmail*
 | Criterion | Where to look |
 |---|---|
 | Usefulness on G2 · 30% | The live demo, then [the held-out results](#results): plain G2 text drops Arabic, Persian, Hindi, Thai and Hebrew; Gloz shows them, drawn as images in the phone's own fonts (<!-- gen:Ldraw -->[app/src/render.ts#L88](app/src/render.ts#L88)<!-- /gen -->), with the phone in the pocket. Who it is for: [Business potential](#business-potential-and-safety). |
-| Read and write · 25% | In the live demo, paste your own OpenRouter key under the glasses and each reply is drafted live by AI (the key stays in your browser tab and goes only to OpenRouter). The reply arrives drafted, one tap sends it: <!-- gen:Lsend -->[app/src/core/flow.ts#L97](app/src/core/flow.ts#L97)<!-- /gen --> (every press, tested in <!-- gen:Ltap -->[test/core.test.ts#L23](test/core.test.ts#L23)<!-- /gen -->); drafts with no long dictation: <!-- gen:Ldraft -->[server/ai.mjs#L86](server/ai.mjs#L86)<!-- /gen -->; time from message seen to reply sent: <!-- gen:Ltime -->[eval/time.mjs#L16](eval/time.mjs#L16)<!-- /gen -->. |
-| Technical execution · 20% | <!-- gen:tests -->186 tests in 34 files, all run on every push; they cover 73.58% of lines, 74.73% of branches and 72.79% of functions (`node scripts/coverage.mjs`, checked in CI): [pass log](https://github.com/drexthealpha/gloz/actions/workflows/ci.yml)<!-- /gen -->. Real services, no stand-ins in the app: <!-- gen:Lconn -->[server/connectors.mjs#L235](server/connectors.mjs#L235)<!-- /gen -->. Replies sent once even when retried: <!-- gen:Lonce -->[server/app.mjs#L256](server/app.mjs#L256)<!-- /gen -->. Outbox: <!-- gen:Loutbox -->[app/src/core/outbox.ts#L27](app/src/core/outbox.ts#L27)<!-- /gen -->. Tests with no keys and the evaluation in the Linux simulator run on every push: [CI](https://github.com/drexthealpha/gloz/actions/workflows/ci.yml). Setup checked by `npm run check:setup`. |
+| Read and write · 25% | In the live demo, paste your own OpenRouter key under the glasses and each reply is drafted live by AI (the key stays in your browser tab and goes only to OpenRouter). The reply arrives drafted, one tap sends it: <!-- gen:Lsend -->[app/src/core/flow.ts#L97](app/src/core/flow.ts#L97)<!-- /gen --> (every press, tested in <!-- gen:Ltap -->[test/core.test.ts#L23](test/core.test.ts#L23)<!-- /gen -->); drafts with no long dictation: <!-- gen:Ldraft -->[server/ai.mjs#L97](server/ai.mjs#L97)<!-- /gen -->; time from message seen to reply sent: <!-- gen:Ltime -->[eval/time.mjs#L16](eval/time.mjs#L16)<!-- /gen -->. |
+| Technical execution · 20% | <!-- gen:tests -->187 tests in 34 files, all run on every push; they cover 73.58% of lines, 74.73% of branches and 72.79% of functions (`node scripts/coverage.mjs`, checked in CI): [pass log](https://github.com/drexthealpha/gloz/actions/workflows/ci.yml)<!-- /gen -->. Real services, no stand-ins in the app: <!-- gen:Lconn -->[server/connectors.mjs#L235](server/connectors.mjs#L235)<!-- /gen -->. Replies sent once even when retried: <!-- gen:Lonce -->[server/app.mjs#L256](server/app.mjs#L256)<!-- /gen -->. Outbox: <!-- gen:Loutbox -->[app/src/core/outbox.ts#L27](app/src/core/outbox.ts#L27)<!-- /gen -->. Tests with no keys and the evaluation in the Linux simulator run on every push: [CI](https://github.com/drexthealpha/gloz/actions/workflows/ci.yml). Setup checked by `npm run check:setup`. |
 | UX for display and voice · 15% | One line on the glasses, drawn at the wearer's size: <!-- gen:Llayout -->[app/src/render.ts#L32](app/src/render.ts#L32)<!-- /gen -->, <!-- gen:Lmove -->[app/src/glasses.ts#L113](app/src/glasses.ts#L113)<!-- /gen -->. Every screen says what a press does. Voice: hold, speak, let go; one word acts. The phone screens are built with shadcn/ui: <!-- gen:Lphone -->[app/src/phone/PairScreen.tsx#L10](app/src/phone/PairScreen.tsx#L10)<!-- /gen -->, live at https://drexthealpha.github.io/gloz/phone/. |
 | Business potential and safety · 10% | [Business potential and safety](#business-potential-and-safety): who pays, what it costs, what is stored (nothing after sending: <!-- gen:Ldrop -->[server/app.mjs#L91](server/app.mjs#L91)<!-- /gen -->), what is never sent without the wearer. |
 
@@ -64,7 +78,7 @@ Quoted from the Heads Up page (read 27 Nov 2026).
 
 ## Which AI writes the drafts
 
-The public demo drafts with **NEAR AI**, model Qwen 3.6 35B, which NEAR runs attested inside its own secure hardware ("verifiable" in [NEAR AI's model list](https://cloud-api.near.ai/v1/model/list)). Its data policy: [NEAR AI privacy policy](https://near.ai/?p=10812) and [terms](https://near.ai/terms-of-service). The demo's credit is fixed: one model call per message at most, 400 tokens at most, the same question never paid twice, and when the credit is used up the demo stops calling NEAR and drafts the holding reply.
+The public demo drafts with **Claude**, Anthropic's model Claude Haiku 5.5, the smallest current Claude model. Its data policy: [Anthropic privacy policy](https://www.anthropic.com/legal/privacy). Each message gets at most one model call, each answer at most 400 tokens, and the same question is never paid twice (answers are kept by a hash of what was asked). All AI calls stop at USD 150 of use, counted from the tokens each answer reports; after that the demo drafts the holding reply. One measured draft on the live key: 1.8 s, USD 0.000112.
 
 On your own server, with your own key, pick **Claude**, **ChatGPT** or **OpenRouter** (`GLOZ_ANTHROPIC_KEY`, `GLOZ_OPENAI_KEY` or `GLOZ_OPENROUTER_KEY`); their data policies: [Anthropic](https://www.anthropic.com/legal/privacy), [OpenAI](https://openai.com/policies/privacy-policy/), [OpenRouter](https://openrouter.ai/privacy).
 
@@ -170,13 +184,15 @@ Every complaint from public reviews that a glasses app can act on: what owners s
 | "it couldn’t remember anything or recall" (14 Jul 2026, X) | Memory across conversations: not built. Drafts see the last 8 messages of the chat. | none | [96.4% on LongMemEval](https://www.prnewswire.com/news-releases/exabase-achieves-state-of-the-art-on-beam-memory-benchmark-at-every-scale-using-a-smaller-cheaper-model-302835412.html), read 2026-11-23 | not built |
 <!-- /gen -->
 
-## For Even Realities: five requests for the SDK
+## Feature requests: five things the APIs we used were missing
 
-1. **Stay connected and reconnect alone.** Best today: the phone OS wakes the companion app when the paired device comes back in range (Android Companion Device Manager presence, iOS Bluetooth state restoration).
-2. **Login that works offline and never logs out.** Best today: local features with no account; sign-in valid until six months unused (Google OAuth refresh tokens); passkeys, 93% sign-in success (FIDO Passkey Index, 15 Oct 2026).
-3. **No phone drain when the glasses are away.** Best today: OS presence events instead of constant scanning; Google Play flags apps where over 5% of sessions hold more than 2 hours of wake locks a day.
-4. **Plugin access to phone notifications.** Best today: Apple Notification Center Service and Android NotificationListenerService. Gloz does not need it (its messages come through its own server); plugins without a server do.
-5. **Connection state for plugins.** Best today: the OS tells the companion app on every connect and disconnect.
+For the teams behind Telegram, Slack and Discord, as the page asks ("up to 5 things the APIs you used were missing").
+
+1. **Telegram: a read-only token for chosen chats of a user account.** Reading your own chats today needs a full account session (an API id, a hash and a login code). A scoped, revocable token for a few picked chats would let a glasses app read only those.
+2. **Telegram Bot API: read receipts.** A bot cannot see or set whether a message was read, so a reply sent from the glasses leaves the chat unread on the phone.
+3. **Slack: a visible "sent from a device or assistant" mark.** Message metadata carries who wrote a reply (Gloz uses it), but no Slack client shows it; a standard field the clients display would make AI-drafted replies plain to readers.
+4. **Discord: direct messages with the user's consent.** Bots can only read and reply in servers, so Gloz cannot show or answer a Discord direct message. An OAuth scope a user grants for their own DMs would close that gap.
+5. **Discord: post a reply as the user who approved it.** A bot can only post under its own name, so a reply sent from the glasses shows as the bot, and Gloz has to write "from <name> via G2" into it. A consented "on behalf of" post would show the reply as the person's own.
 
 The 69 complaints only Even Realities can fix (hardware, the Even app, delivery, refunds), each with the best solution today, are in [docs/BEYOND-MESSAGES.md](docs/BEYOND-MESSAGES.md).
 
@@ -212,7 +228,7 @@ No analytics, no logs of message text. Nothing is sent to any address not listed
 
 ## The hosted server
 
-The public Gloz server runs at [gloz-hf9z.onrender.com](https://gloz-hf9z.onrender.com/health), built from this repository's [Dockerfile](Dockerfile), on Render's free plan: no card, in an account its maintainer already had. Render's own page says "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic" ([render.com/docs/free](https://render.com/docs/free)), so an outside uptime check, [UptimeRobot](https://stats.uptimerobot.com/ycGWGNrabN), calls it every 5 minutes through judging and keeps it awake (its free plan offers 5 or 30 minutes, and 30 is too long). Its public page shows every check: [![demo server](https://img.shields.io/website?url=https%3A%2F%2Fgloz-hf9z.onrender.com%2Fhealth&label=demo%20server&up_message=up&down_message=down)](https://stats.uptimerobot.com/ycGWGNrabN) The free plan has 512 MB, so speech goes to Whisper at NEAR AI instead of the 700 MB local model. Keys live only in Render's environment settings.
+The public Gloz server runs at [gloz-hf9z.onrender.com](https://gloz-hf9z.onrender.com/health), built from this repository's [Dockerfile](Dockerfile), on Render's free plan: no card, in an account its maintainer already had. Render's own page says "Render spins down a Free web service that goes 15 minutes without receiving any inbound traffic" ([render.com/docs/free](https://render.com/docs/free)), so an outside uptime check, [UptimeRobot](https://stats.uptimerobot.com/ycGWGNrabN), calls it every 5 minutes through judging and keeps it awake (its free plan offers 5 or 30 minutes, and 30 is too long). Its public page shows every check: [![demo server](https://img.shields.io/website?url=https%3A%2F%2Fgloz-hf9z.onrender.com%2Fhealth&label=demo%20server&up_message=up&down_message=down)](https://stats.uptimerobot.com/ycGWGNrabN) The free plan has 512 MB and a tenth of a CPU, too little for speech on the server itself (the smallest Whisper, tiny, measured 461 MB here, and base 728 MB), so on this host speech goes to a hosted Whisper (OpenAI or NEAR AI) when its key is set. Keys live only in Render's environment settings.
 
 ## Setup
 

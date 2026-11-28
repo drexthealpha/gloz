@@ -3,7 +3,7 @@
 import { transcribe } from '../stt.mjs'
 import { NAMES } from '../lang.mjs'
 import { evidence } from '../take-apart.mjs'
-import { near } from '../ai.mjs'
+import { near, claude } from '../ai.mjs'
 
 export const SAMPLE = { q: 'Sample: How tall is Mount Everest?', a: 'Mount Everest is 8,849 metres tall, measured by China and Nepal in 2020.' }
 export const NO_KEY = 'An AI key is needed on the Gloz server.'
@@ -11,7 +11,7 @@ export const NO_KEY = 'An AI key is needed on the Gloz server.'
 function providers(env) {
   const list = []
   if (env.GLOZ_OPENROUTER_KEY) list.push({ url: 'https://openrouter.ai/api/v1/chat/completions', key: env.GLOZ_OPENROUTER_KEY, model: env.GLOZ_OPENROUTER_MODEL || 'openrouter/auto' })
-  if (env.GLOZ_ANTHROPIC_KEY) list.push({ url: 'https://api.anthropic.com/v1/messages', key: env.GLOZ_ANTHROPIC_KEY, model: env.GLOZ_ANTHROPIC_MODEL || 'claude-sonnet-5-5', anthropic: true })
+  if (env.GLOZ_ANTHROPIC_KEY && !claude.out) list.push({ url: 'https://api.anthropic.com/v1/messages', key: env.GLOZ_ANTHROPIC_KEY, model: env.GLOZ_ANTHROPIC_MODEL || 'claude-haiku-5-5', anthropic: true })
   if (env.GLOZ_OPENAI_KEY) list.push({ url: 'https://api.openai.com/v1/chat/completions', key: env.GLOZ_OPENAI_KEY, model: env.GLOZ_OPENAI_MODEL || 'gpt-4.1-mini' })
   // The public demo's NEAR AI credit, under the same budget and hard stop as the drafts.
   if (env.GLOZ_NEARAI_KEY && !near.out) list.push({ url: 'https://cloud-api.near.ai/v1/chat/completions', key: env.GLOZ_NEARAI_KEY, model: env.GLOZ_NEARAI_MODEL || 'Qwen/Qwen3.6-35B-A3B-FP8', near: true })
@@ -21,9 +21,11 @@ function providers(env) {
 async function call(p, system, messages) {
   const signal = AbortSignal.timeout(20000)
   if (p.anthropic) {
-    const r = await fetch(p.url, { method: 'POST', signal, headers: { 'x-api-key': p.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: p.model, max_tokens: 400, system, messages }) })
+    const r = await fetch(p.url, { method: 'POST', signal, headers: { 'x-api-key': p.key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' }, body: JSON.stringify({ model: p.model, max_tokens: 400, thinking: { type: 'disabled' }, system, messages }) })
     if (!r.ok) throw new Error(`ai ${r.status}`)
-    return (await r.json()).content.map(c => c.text || '').join('').trim()
+    const j = await r.json()
+    claude.add(j.usage)
+    return j.content.map(c => c.text || '').join('').trim()
   }
   const r = await fetch(p.url, { method: 'POST', signal, headers: { authorization: `Bearer ${p.key}`, 'content-type': 'application/json' }, body: JSON.stringify({ model: p.model, max_tokens: 400, messages: [{ role: 'system', content: system }, ...messages], ...(p.url.includes('openrouter.ai') ? { provider: { data_collection: 'deny' } } : {}) }) })
   if (p.near && r.status === 402) near.out = true

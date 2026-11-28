@@ -9,7 +9,7 @@ Every requirement and rule on https://dorahacks.io/hackathon/even-realities/deta
 | "A public GitHub/GitLab repository with a README that explains setup" | https://github.com/drexthealpha/gloz (public). README "Setup": 5 steps, checked by `npm run check:setup` in [scripts/check-setup.mjs](scripts/check-setup.mjs). |
 | "A demo video of up to 3 minutes, running in the simulator or on G2" | https://drexthealpha.github.io/gloz/gloz-demo.mp4: <!-- gen:video -->129 s<!-- /gen -->, recorded in the Even Hub simulator by [scripts/video.mjs](scripts/video.mjs) driving the real app and backend. |
 | "A short description: the problem, who it is for, how it works, and the track" | See "Short description" below. |
-| "Optional: feature requests, up to 5 things the APIs you used were missing" | README, "For Even Realities: five requests for the SDK": 5 requests. |
+| "Optional: feature requests, up to 5 things the APIs you used were missing" | README, "Feature requests: five things the APIs we used were missing": 5 requests to Telegram, Slack and Discord. |
 | "Optional: a packaged .ehpk build" | https://github.com/drexthealpha/gloz/releases/latest/download/gloz.ehpk ; also built by CI on every push and by `cd app && npm run pack`. |
 | Sidebar: "GitHub/Gitlab/Bitbucket Link Required" | https://github.com/drexthealpha/gloz |
 | Sidebar: "Demo Video Required" | https://drexthealpha.github.io/gloz/gloz-demo.mp4 |
