@@ -11,7 +11,7 @@ Click to tap, scroll to swipe, hold to speak, double click to close. "Cut the si
 
 **Who it is for.** People whose work runs in Telegram, Slack or Discord chats and who need to answer the one message that matters without taking out the phone.
 
-**How it works.** Only the chats you pick reach your Even G2. A new message arrives on the lens with its reply already drafted by AI, in the sender's language: who wrote, one line of what they want, and the reply. The most pressing message comes first. One tap on the glasses or the R1 ring sends it, with 2 seconds to take it back; double tap shows another of three drafts; swipe skips. Hold and say a few words to have the reply rewritten. Ten minutes before your next Google Calendar meeting, a card shows who and when, with "On my way." ready to send in the chat where that person last wrote. Keys and AI calls stay on your own Gloz server; the glasses app only talks to it, and message text is not stored after you reply.
+**How it works.** Only the chats you pick reach your Even G2. A new message arrives on the lens with its reply already drafted by AI, in the sender's language: who wrote, the message (a long one, over 280 characters, starts with one sentence of what it wants), and the reply. The most pressing message comes first. One tap on the glasses or the R1 ring sends it, with 2 seconds to take it back; double tap shows another of three drafts; swipe skips. Hold and say a few words to have the reply rewritten. Ten minutes before your next Google Calendar meeting, a card shows who and when, with "On my way." ready to send in the chat where that person last wrote. Keys and AI calls stay on your own Gloz server; the glasses app only talks to it, and message text is not stored after you reply.
 
 **Track.** Main: 01 Messaging & News (Telegram, Slack, Discord). Second: 04 AI Assistants & Work (Google Calendar, for the meeting card, in the same flow). Also enters Best Telegram integration.
 
@@ -66,7 +66,7 @@ Quoted from the Heads Up page (read 27 Nov 2026).
 
 | The page says | Gloz |
 |---|---|
-| "It shows one thing that matters, then lets you act on it in seconds" | One card at a time: who wrote, one line of what they want, and the reply drafted under it. The AI puts the most pressing message first. |
+| "It shows one thing that matters, then lets you act on it in seconds" | One card at a time: who wrote, the message (a long one, over 280 characters, starts with one sentence of what it wants), and the reply drafted under it. The AI puts the most pressing message first. |
 | "We call this read and write, and it is what we judge first." | The reply is on the card when the message arrives (0 inputs); one tap or the ring sends it, with 2 s to take it back. |
 | "When the user switches away, it cannot show anything or pop up alerts." | Gloz shows nothing while you are in another app. Messages wait on the Gloz server, and when you come back the most pressing one is first. |
 | "External calls must be whitelisted in app.json and pass CORS." | The glasses app calls one origin, your Gloz server, listed in [app/app.json](app/app.json); the server answers every call with CORS headers, and every call needs the pairing token. |
