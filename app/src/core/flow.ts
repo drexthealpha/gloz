@@ -321,7 +321,8 @@ function cardOf(s: State, lang: string): Card {
       const back = (s.skippedMsgs?.length ? ` · ${w.showSkipped(s.skippedMsgs.length)}` : '') + (s.mutedMsgs?.length ? ` · ${w.mutedCount(s.mutedMsgs.length)}` : '')
       return { kind: 'status', text: net || (s.queued ? w.waiting(s.queued) : w.empty + t), hint: (s.online ? w.checkNow : w.tryAgain) + back }
     }
-    case 'listen': return { kind: 'status', text: w.listening, hint: w.done }
+    // Hands-free listens with nothing held: the hint names the words that act, not "let go".
+    case 'listen': return { kind: 'status', text: w.listening, hint: s.auto ? w.autoHint : w.done }
     case 'thinking': return { kind: 'status', text: s.hearing ? w.hearing : s.heard ? `“${s.heard}”` : w.writing, hint: w.writingHint }
     // While the reply is held, the hint offers undo first; once it went, where the wearer goes next.
     // While it is held, the card shows the words going out (nothing goes unseen, a spoken one included), undo beside them.

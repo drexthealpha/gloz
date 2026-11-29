@@ -168,3 +168,9 @@ test('hands-free: words from the room around the wearer change nothing; only a c
   const held = run(s, { t: 'hold' }, { t: 'release' }, { t: 'heard', text: 'tell her three is fine' })
   assert.ok(held.fx.some(f => f.e === 'draft'))
 })
+
+test('hands-free: while Gloz listens by itself, the lens names the words that act, not "let go"', () => {
+  const r = run(onReply(), { t: 'hold', auto: true })
+  assert.equal(card(r.s).hint, 'say send, another, next or skip')
+  assert.equal(card(run(onReply(), { t: 'hold' }).s).hint, 'let go: done · double tap: cancel')
+})
