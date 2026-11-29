@@ -70,6 +70,7 @@ Quoted from the Heads Up page (read 27 Nov 2026).
 
 | The page says | Gloz |
 |---|---|
+| "Build something new, or something clearly better." | The message apps already in the Even Hub catalogue show messages and send preset replies. Gloz adds: a reply drafted for each message in the sender's language, three to pick from; scripts plain G2 text cannot show (84 of 100 held-out messages in Arabic, Persian, Hindi, Thai and Hebrew, against 0); sending by a short phrase or Hands-free; Telegram, Slack and Discord read through each service's own API; a daily digest of followed channels; and the meeting card with "On my way.". |
 | "It shows one thing that matters, then lets you act on it in seconds" | One card at a time: a top line with who wrote and the start of the message (a long one, over 280 characters, starts with one sentence of what it wants), and the reply drafted under it; swipe up reads the whole message. The AI puts the most pressing message first. |
 | "We call this read and write, and it is what we judge first." | The reply is on the card when the message arrives (0 inputs); one tap or the ring sends it, with 2 s to take it back. |
 | "When the user switches away, it cannot show anything or pop up alerts." | Gloz shows nothing while you are in another app. Messages wait on the Gloz server, and when you come back the most pressing one is first. |
