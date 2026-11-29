@@ -63,7 +63,7 @@ README, "For judges: where to look", has one row for each: Usefulness on G2, Rea
 
 ## Video
 
-https://drexthealpha.github.io/gloz/gloz-demo.mp4 (<!-- gen:video -->75 s<!-- /gen -->). Scenes: the same Thai message as plain G2 text and as Gloz; reading and answering messages in Arabic, Persian, Hindi, Thai and Hebrew; a reply saved through a dropped link and sent when it returns; past the last message, your day on the same line, the dashboard opened from it, back home; closing with a double tap; the measured results. Sample messages from Gloz's labelled sample service, since no service key is set.
+https://drexthealpha.github.io/gloz/gloz-demo.mp4 (<!-- gen:video -->75 s<!-- /gen -->). Scenes: the same Thai message as plain G2 text and as Gloz; then real messages, no sample data: a Telegram message arriving with its reply drafted by Claude, another of three drafts, a tap that sends it in the same chat; a Slack message drafted in its own language and sent; a Discord message skipped; a reply sent by voice (the microphone's sound, the simulator's own window); a reply saved through a dropped link and sent by itself when it returns; closing with a double tap; the measured results.
 
 ## Checked
 
