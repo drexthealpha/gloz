@@ -74,7 +74,7 @@ try {
     let shown = (await stats()).shown
     async function nextMessage(what) {
       ask(what)
-      for (let i = 0; i < 300; i++) { const n = (await stats()).shown; if (n > shown) { shown = n; await sleep(1500); return newest() } await sleep(1000) }
+      for (let i = 0; i < 900; i++) { const n = (await stats()).shown; if (n > shown) { shown = n; await sleep(1500); return newest() } await sleep(1000) }
       throw new Error(`no message arrived for: ${what}`)
     }
     // Voice: the wearer holds, says a few words into the microphone (the simulator listens on this computer's own),
@@ -83,7 +83,15 @@ try {
       await input('long_press'); ask('SPEAK NOW into the microphone, for example: "say yes, three pm"'); await sleep(12000); await input('long_press_release')
     })
     // --voice: only the voice scene, on one real message, to splice into a take already recorded.
-    if (process.argv.includes('--voice')) { await nextMessage('post one Discord message (any text)'); await voice() } else {
+    if (process.argv.includes('--voice')) { await nextMessage('post one Discord message (any text)'); await voice() } else if (process.argv.includes('--meeting')) {
+      // The meeting card: a real Google Calendar event about 10 minutes away, with a guest who has written to the
+      // wearer; the card comes first, and one tap sends "On my way." in the chat where that person last wrote.
+      await nextMessage('the guest of the coming meeting sends one message (so Gloz knows their chat); the card follows within 10 minutes of the meeting')
+      await scene('A message from someone you meet soon.', 4000, () => input('down'))
+      await nextMessage('wait: the meeting card comes 10 minutes before the event (checked once a minute)')
+      await scene('Ten minutes before your next meeting: who, when, a short brief, and "On my way." ready.', 7000)
+      await scene('Tap: sent in the chat where that person last wrote.', 6000, () => input('click'))
+    } else {
     const a1 = await nextMessage('send one Telegram message to the wearer')
     await scene(`A real ${a1} message arrives with its reply drafted by Claude: nothing to press yet.`, 6000)
     await scene('Double tap: the next of three drafts.', 5000, () => input('double_click'))
