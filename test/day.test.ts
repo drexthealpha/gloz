@@ -25,3 +25,30 @@ test('each day item says what it is in its first word (a stranger read "12°C" a
   assert.equal(by('nav')[0], 'Directions: say where')
   assert.equal(by('term')[0], 'Run on server: uptime')
 })
+
+test('your day: tasks from the tasks tool win over the dashboard\'s, a paused track says so, and a reader or prompter title shows', () => {
+  const dash = sampleDash({})
+  const items = dayItems({
+    dash: { ...dash, events: undefined, weather: undefined },
+    tasks: { source: 'sample', tasks: [1, 2, 3] },
+    music: { ...sampleMusic({}), playing: false, sample: false },
+    reader: { source: 'sample', notes: [{ title: 'The long book' }] },
+    prompter: { notes: [{ title: 'Sample: pitch' }] },
+    stocks: { quotes: [] } as any,
+    term: { on: true, allow: [] },
+  })
+  const by = Object.fromEntries(items.map(i => [i.tool, i]))
+  assert.equal(by.tasks.text, '3 tasks due')
+  assert.equal(by.tasks.sample, true)
+  assert.match(by.music.text, /^Paused: /)
+  assert.equal(by.reader.text, 'Reading: The long book')
+  assert.equal(by.reader.sample, true)
+  assert.equal(by.prompter.sample, true)
+  assert.equal(by.stocks, undefined)
+  assert.equal(by.term, undefined)
+  assert.equal(by.dash, undefined)
+  // Without a tasks tool, the dashboard's own tasks line shows.
+  assert.ok(dayItems({ dash: { ...dash, events: undefined } }).some(i => i.tool === 'tasks'))
+  // No dashboard at all: the directions line has no sample mark.
+  assert.equal(dayItems({}).find(i => i.tool === 'nav')?.sample, undefined)
+})
