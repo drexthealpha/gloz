@@ -116,7 +116,7 @@ test('offline: the line says the reply is saved and waiting', () => {
 })
 
 test('unpaired glasses say what to do, never a blank screen', () => {
-  assert.match(card(start(false)).text, /^Pair: open Gloz on your phone/)
+  assert.match(card(start(false)).text, /^Connect: open Gloz on your phone/)
 })
 
 const mem = () => { const d: Record<string, string> = {}; return { get: (k: string) => d[k] ?? null, set: (k: string, v: string) => { d[k] = v }, d } }
