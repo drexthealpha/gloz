@@ -4,6 +4,16 @@ import { transcribe } from '../stt.mjs'
 import { NAMES } from '../lang.mjs'
 import { evidence } from '../take-apart.mjs'
 import { near, claude } from '../ai.mjs'
+import { listDocs, readDoc } from './notes.mjs'
+
+// The wearer's newest notes (Notion or Google Docs, as Notes reads them), for a question about them: 5 at most,
+// read when asked, never kept.
+export async function myNotes(env, n = 5) {
+  const { notes = [] } = await listDocs(env)
+  const out = []
+  for (const x of notes.slice(0, n)) { try { const { text } = await readDoc(env, x.id); if (text) out.push({ title: x.title, text: String(text).slice(0, 1500) }) } catch {} }
+  return out
+}
 
 export const SAMPLE = { q: 'Sample: How tall is Mount Everest?', a: 'Mount Everest is 8,849 metres tall, measured by China and Nepal in 2020.' }
 export const NO_KEY = 'An AI key is needed on the Gloz server.'
@@ -37,7 +47,7 @@ async function call(p, system, messages) {
 }
 
 // body: { pcm: base64, lang, history: [{q, a}] } or { q } for a typed question.
-export async function handle(body, { env, look = evidence, chats = [] }) {
+export async function handle(body, { env, look = evidence, chats = [], notes = myNotes }) {
   if (env.GLOZ_SAMPLE === '1') { if (body?.pcm) { let t = ''; try { t = (await transcribe(Buffer.from(String(body.pcm), 'base64'), String(body.lang || 'en'))).text } catch { return { error: 'No speech engine on the server' } } if (!String(t || '').trim()) return { error: 'Nothing heard' } } if (typeof body?.q === 'string' && body.q.trim()) return { q: body.q.trim(), a: 'Sample answer: with an AI key on the Gloz server, the real answer appears here.' }; return SAMPLE }
   const list = providers(env)
   if (!list.length) return { q: '', a: NO_KEY }
@@ -53,9 +63,16 @@ export async function handle(body, { env, look = evidence, chats = [] }) {
   const ev = await look(q)
   if (ev) messages[messages.length - 1] = { role: 'user', content: `${q}\n\nEvidence from ${ev.url}, its own code:\n${ev.text}` }
   // "What did Sam say about Friday?": the recent messages of the chats the wearer picked, so the answer comes from them.
+  // "What do my notes say about Friday?": the wearer's own notes, so the answer comes from them.
+  let fromNotes = false
+  if (!ev && /\bnotes?\b/i.test(q)) {
+    const ns = await notes(env).catch(() => [])
+    if (ns.length) { fromNotes = true; messages[messages.length - 1] = { role: 'user', content: `${q}\n\nThe wearer's notes, newest first:\n${ns.map(n => `[${n.title}] ${n.text}`).join('\n\n')}` } }
+  }
+  if (fromNotes) { /* answered from the notes */ }
   else if (chats.length) messages[messages.length - 1] = { role: 'user', content: `${q}\n\nRecent messages in the wearer's picked chats, oldest first:\n${chats.map(c => `[${c.chat}] ${c.from}: ${c.text}`).join('\n')}` }
   const system = `Answer the question for someone reading one line at a time on smart glasses. Answer in ${NAMES[lang] || lang}. Plain text, no lists or markdown, at most 60 words. If you do not know, say so.${ev ? ' Explain how the feature works from the evidence given, naming what in the code shows it; if the evidence does not show it, say so.' : ''}`
-  const fromChats = !ev && chats.length ? ' If the question is about the wearer\'s messages, answer only from the messages given, in one line of at most 15 words; if they do not say, reply that the chats do not say.' : ''
+  const fromChats = fromNotes ? ' Answer only from the notes given, in one line of at most 15 words; if they do not say, reply that the notes do not say.' : !ev && chats.length ? ' If the question is about the wearer\'s messages, answer only from the messages given, in one line of at most 15 words; if they do not say, reply that the chats do not say.' : ''
   let last
   for (const p of list) {
     try { return { q, a: await call(p, system + fromChats, messages), by: p.model } } catch (e) { last = e }
