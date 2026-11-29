@@ -13,6 +13,6 @@ export function within<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
 
 // Typed words (the web demo, where there is no microphone) wait for the wearer: the 8 s limit is for the speech
 // server, never for someone still typing.
-export function hearing<T>(p: Promise<T>, typed: boolean, fallback: T): Promise<T> {
-  return typed ? p : within(p, HEARING_MS, fallback)
+export function hearing<T>(p: Promise<T>, typed: boolean, fallback: T, ms = HEARING_MS): Promise<T> {
+  return typed ? p : within(p, ms, fallback)
 }

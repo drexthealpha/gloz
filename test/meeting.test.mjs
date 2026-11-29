@@ -92,8 +92,15 @@ test('the meeting brief has two sources, the event and what that person last wro
   const { countWords } = await import('../app/src/core/fit.ts')
   const ev = { id: 'e5', title: 'Call with Sam', at: Date.parse('2026-11-28T15:00:00Z'), who: 'Sam', brief: 'Q4 numbers' }
   const m = meetingMsg(ev, { source: 'discord', chat: 'c1', ref: { ch: 'c1', mid: 'm2' }, at: 1, last: 'Can you bring the signed pricing sheet and the draft contract for the three biggest accounts?' })
-  assert.match(m.text, /^Call with Sam, \d\d:\d\d · Q4 numbers · last: Can you/)
+  assert.match(m.text, /^\d\d:\d\d · Q4 numbers · last: Can you/)
   assert.ok(countWords(m.text) <= 12, m.text)
   // No message to show: the card is the event alone.
-  assert.equal(meetingMsg(ev, { source: 'slack', chat: 'c', ref: {}, at: 1 }).text, `Call with Sam, ${clock(ev.at)} · Q4 numbers`)
+  assert.equal(meetingMsg(ev, { source: 'slack', chat: 'c', ref: {}, at: 1 }).text, `${clock(ev.at)} · Q4 numbers`)
+})
+
+test('a title that only repeats the person is left out of the card line; any other title stays', () => {
+  const at = Date.parse('2026-11-28T15:00:00Z')
+  const chat = { source: 'discord', chat: 'c', ref: {}, at: 1, last: 'Hey' }
+  assert.equal(meetingMsg({ id: 'a', title: 'Call with Drex', at, who: 'Drex', brief: 'Pricing deck' }, chat).text, `${clock(at)} · Pricing deck · last: Hey`)
+  assert.equal(meetingMsg({ id: 'b', title: 'Pricing call', at, who: 'Sam Lee', brief: '' }, chat).text, `Pricing call, ${clock(at)} · last: Hey`)
 })

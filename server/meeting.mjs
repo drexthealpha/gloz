@@ -48,7 +48,10 @@ export const clock = at => { const d = new Date(at); return `${String(d.getHours
 // service for this card, shown, never stored or sent to the AI). The whole line stays within 12 words.
 export function meetingMsg(ev, chat) {
   const app = chat.source[0].toUpperCase() + chat.source.slice(1)
-  const head = `${ev.title ? `${ev.title}, ` : ''}${clock(ev.at)}${ev.brief ? ` · ${ev.brief}` : ''}`
+  // The card's line already starts with who; a title that only repeats the name ("Call with Sam") is left out, so the
+  // brief and what they last wrote fit on the one line.
+  const title = ev.title && !sameName(String(ev.title).match(/\bwith\s+(.+)$/i)?.[1] || '', ev.who) ? ev.title : ''
+  const head = `${title ? `${title}, ` : ''}${clock(ev.at)}${ev.brief ? ` · ${ev.brief}` : ''}`
   const said = String(chat.last || '').replace(/\s+/g, ' ').trim()
   const room = MAX_WORDS - countWords(head) - 2
   const text = said && room > 0 ? `${head} · last: ${fit(said, room)}` : head
