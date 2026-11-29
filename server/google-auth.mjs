@@ -11,7 +11,7 @@ if (!id || !secret) { console.log('Set GLOZ_GOOGLE_CLIENT_ID and GLOZ_GOOGLE_CLI
 const port = 8788
 const redirect = `http://127.0.0.1:${port}/`
 // Mail for messages; calendar, tasks and documents for the Apps on the glasses (read-only, except mail, tasks and the notes Gloz creates).
-const scope = ['gmail.modify', 'calendar.readonly', 'tasks', 'drive.readonly', 'drive.file'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ')
+const scope = ['gmail.modify', 'calendar.events', 'tasks', 'drive.readonly', 'drive.file'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ')
 const url = `https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: id, redirect_uri: redirect, response_type: 'code', scope, access_type: 'offline', prompt: 'consent' })}`
 
 const srv = createServer(async (req, res) => {

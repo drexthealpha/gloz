@@ -11,6 +11,8 @@ export interface Api {
   stt(pcm: Uint8Array, lang: string): Promise<{ text: string; ms?: number }>
   listen(pcm: Uint8Array, lang: string, spoken: string): Promise<{ text: string; translated?: string }>
   health?(): Promise<{ ai?: boolean }>
+  // "move it to 4pm" on a meeting card: the Calendar event moves (POST /move).
+  move?(id: string, words: string): Promise<{ ok?: boolean; time?: string; error?: string }>
   // An app's route on the server (POST /mode/<id>).
   mode?(id: string, body: unknown): Promise<any>
 }
@@ -54,6 +56,9 @@ export class HttpApi implements Api {
     } catch { return 'retry' }
   }
   async read(id: string) { await this.call('/read', { id }).catch(() => {}) }
+  async move(id: string, words: string) {
+    try { return await (await this.call('/move', { id, words })).json() } catch { return { error: 'no signal' } }
+  }
   async mode(id: string, body: unknown) {
     const r = await this.call(`/mode/${encodeURIComponent(id)}`, body ?? {})
     if (!r.ok) throw Object.assign(new Error(`mode ${r.status}`), { status: r.status })

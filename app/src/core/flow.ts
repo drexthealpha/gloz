@@ -43,6 +43,7 @@ export type Event =
   | { t: 'delivered' }
   | { t: 'mute'; key: string }      // source:chat
   | { t: 'unmute' }
+  | { t: 'moved'; text: string }   // what the calendar said about a move
 
 export type Effect =
   | { e: 'draft'; msg: Msg; ask?: string }
@@ -50,6 +51,7 @@ export type Effect =
   | { e: 'undo'; msg: Msg }         // the reply still held is taken back
   | { e: 'pause'; msg: Msg }        // the reply going out waits while the wearer speaks
   | { e: 'resume'; msg: Msg }       // the words were not "undo": it goes
+  | { e: 'move'; msg: Msg; words: string }   // "move it to 4pm" on the meeting card: the Calendar event moves
   | { e: 'mic'; on: boolean }
   | { e: 'read'; msg: Msg }         // answered: mark as read at the source
   | { e: 'seen'; msg: Msg }         // skipped: never shown again here, still unread at the source
@@ -227,6 +229,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (w === 'send') return { s: send({ ...s, view: 'draft' }, fx), fx }
       if (w === 'skip') return { s: advance({ ...s, view: 'skipped' }, fx), fx }   // same as a swipe: still unread at the source
       if (w === 'back') return { s: { ...s, view: 'message' }, fx }
+      // On the meeting card, "move it to 4pm" moves the Calendar event (a command, so Hands-free acts on it too).
+      if (msg.meeting && /\b(move|push|shift)\b/i.test(said) && /\d/.test(said)) { fx.push({ e: 'move', msg, words: said }); return { s: { ...s, view: 'thinking', heard: said, auto: undefined }, fx } }
       // Hands-free, when Gloz opened the microphone itself: only a command word or "say ..." acts. Nothing said, or
       // words from the room around the wearer, go back to the reply quietly and change nothing.
       if (s.auto && !/^say[\s,:]+\S/i.test(said.trim())) return { s: { ...s, auto: undefined, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
@@ -275,6 +279,9 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (n.view === 'empty') n = { ...n, view: 'message' }
       return { s: prefetch(n, fx), fx }
     }
+    case 'moved':
+      fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: ev.text } })
+      return { s: { ...s, view: msg && typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message', note: ev.text }, fx }
     case 'delivered':
       return { s: s.view === 'sent' && s.sendResult === 'saved' ? { ...s, sendResult: 'sent' } : s, fx }
     case 'checked':

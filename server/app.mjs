@@ -15,6 +15,7 @@ import { join } from 'node:path'
 import { MODES } from './modes/index.mjs'
 import { nextMeeting, lastChatOf, meetingMsg } from './meeting.mjs'
 import { digestMsgs, digestDue } from './digest.mjs'
+import { moved } from './move.mjs'
 import { googleToken } from './modes/dash.mjs'
 import { createSetup } from './setup.mjs'
 
@@ -128,7 +129,23 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
   // 10 minutes before a calendar meeting, its card goes in first: who and when, with "On my way." to send in the
   // chat where that person last wrote. Read only; checked once a minute.
   // Read at each check, so a Google sign-in on the setup page takes effect at once.
-  const googleCalendar = async url => { const r = await fetch(url, { headers: { authorization: `Bearer ${await googleToken(process.env)}` }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`calendar ${r.status}`); return r.json() }
+  const googleCalendar = async (url, init = {}) => { const r = await fetch(url, { ...init, headers: { authorization: `Bearer ${await googleToken(process.env)}`, ...(init.body ? { 'content-type': 'application/json' } : {}) }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`calendar ${r.status}`); return r.json() }
+  // "move it to 4pm" on a meeting card: the event moves to that time the same day, keeping its length. It needs the
+  // Calendar events permission at sign-in; a read-only sign-in is told so and nothing changes.
+  async function moveMeeting({ req }) {
+    const { id, words } = await body(req)
+    const eventId = String(id || '').startsWith('meet:') ? String(id).slice(5) : ''
+    const cal = calendar || (process.env.GLOZ_GOOGLE_REFRESH_TOKEN ? googleCalendar : null)
+    if (!eventId || !cal) return [404, { error: 'no meeting to move' }]
+    const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}`
+    try {
+      const ev = await cal(url)
+      const to = moved(words, ev.start?.dateTime, ev.end?.dateTime)
+      if (!to) return [400, { error: 'no time heard' }]
+      await cal(url, { method: 'PATCH', body: JSON.stringify({ start: { dateTime: to.start }, end: { dateTime: to.end } }) })
+      return [200, { ok: true, time: to.label }]
+    } catch (e) { return [/ 403\b/.test(String(e.message)) ? 403 : 502, { error: / 403\b/.test(String(e.message)) ? 'calendar is read-only' : String(e.message || e) }] }
+  }
   // Once a day (from GLOZ_DIGEST_HOUR, 8 by default), the digest of followed Telegram channels and communities.
   async function digestCard() {
     const tg = connectors.find(c => c.digest)
@@ -273,7 +290,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
       const m = msgs.get(ready[i].id), d = drafts[i] || (m.meeting ? { ...m.pre, score: 5 } : undefined)
       // The meaning comes from the same call; a separate translation only when that call gave none.
       const translated = tr ? (d?.meaning ?? await cached(`${m.id}|${lang}`, () => ai.translate(m.text, lang))) : undefined
-      out.push({ id: m.id, source: m.source, chat: m.chat, from: m.from, text: m.text, at: m.at, ...(m.noReply ? { noReply: true } : {}), translated, brief: [...m.text].length > 280 ? d?.line : undefined, score: d?.score, draft: d })
+      out.push({ id: m.id, source: m.source, chat: m.chat, from: m.from, text: m.text, at: m.at, ...(m.noReply ? { noReply: true } : {}), ...(m.meeting ? { meeting: true } : {}), translated, brief: [...m.text].length > 280 ? d?.line : undefined, score: d?.score, draft: d })
     }
     // Most pressing first, then newest.
     for (const m of out) if (arrivedAt.has(m.id)) { keep(book.shown, now() - arrivedAt.get(m.id)); arrivedAt.delete(m.id) }
@@ -417,7 +434,7 @@ ${text}`), by }
     try { return [200, await ai.draft({ from: cut(from, 60), chat: cut(chat, 60), text: cut(text, 600) }, [], cut(ask, 200), 'en')] } catch (e) { return [503, { error: String(e.message || e) }] }
   }
   const OPEN = { ...setup.routes, 'POST /demo/draft': demoDraft, 'GET /': health_, 'GET /health': health_, 'GET /stats': stats, 'POST /health': health_, 'POST /pair': pair }
-  const PAIRED = { 'GET /inbox': inboxSince, 'POST /draft': draftReply, 'POST /send': sendReply, 'POST /read': markRead, 'POST /stt': speech, 'POST /listen': listen, 'POST /unpair': unpair, 'POST /forget': forget }
+  const PAIRED = { 'GET /inbox': inboxSince, 'POST /draft': draftReply, 'POST /send': sendReply, 'POST /read': markRead, 'POST /stt': speech, 'POST /listen': listen, 'POST /unpair': unpair, 'POST /forget': forget, 'POST /move': moveMeeting }
 
   async function handle(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*')

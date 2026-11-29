@@ -77,7 +77,7 @@ test('setup: Sign in with Slack and with Google go to the services themselves an
     assert.equal((await s.get(`/setup/slack/done?code=c1&state=${st}`)).status, 400, 'a return is used once')
     assert.equal((await s.get('/setup/google/done?code=c&state=forged')).status, 400)
     const g = new URL((await s.get(`/setup/google?c=${s.code}`)).location)
-    assert.equal(g.searchParams.get('scope'), 'https://www.googleapis.com/auth/calendar.readonly')
+    assert.equal(g.searchParams.get('scope'), 'https://www.googleapis.com/auth/calendar.events')
     assert.equal((await s.get(`/setup/google/done?code=c2&state=${g.searchParams.get('state')}`)).status, 302)
     assert.equal(process.env.GLOZ_GOOGLE_REFRESH_TOKEN, 'g-refresh')
     const st2 = (await s.post('/setup/status')).json

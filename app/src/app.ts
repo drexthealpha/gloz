@@ -173,6 +173,11 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
         clearTimeout(held[f.msg.id]); delete held[f.msg.id]
         outbox.cancel(f.msg.id)
         return
+      case 'move': {
+        const r = api?.move ? await api.move(f.msg.id, f.words) : { error: 'not here' }
+        dispatch({ t: 'moved', text: r.ok ? `Moved to ${r.time} ✓` : r.error === 'calendar is read-only' ? 'Not moved · calendar is read-only' : r.error === 'sample' ? 'Sample meeting · not moved' : 'Not moved · say a time, like 4pm' })
+        return
+      }
       case 'pause':
         clearTimeout(held[f.msg.id]); delete held[f.msg.id]
         outbox.pause(f.msg.id)

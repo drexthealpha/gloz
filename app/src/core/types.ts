@@ -13,6 +13,7 @@ export interface Msg {
   brief?: string        // what it wants, in a few words, from the same call
   draft?: Draft         // the reply written on arrival, when the server had it ready
   noReply?: boolean     // a card to read, not answer (the daily digest): no draft is asked for
+  meeting?: boolean     // the meeting card: "move it to 4pm" moves the Calendar event
 }
 
 export interface Draft {

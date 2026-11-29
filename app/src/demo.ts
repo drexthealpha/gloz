@@ -168,6 +168,8 @@ class DemoApi implements Api {
     return 'ok' as const
   }
   async read() {}
+  // The meeting here is a sample: nothing to move.
+  async move() { return { error: 'sample' } }
   async stt() { return { text: this.heard ? await this.heard() : '' } }
   async listen() { return { text: '' } }
   // The apps on the glasses answer with their sample data here, as the server does with GLOZ_SAMPLE=1.

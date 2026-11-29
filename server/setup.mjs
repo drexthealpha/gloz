@@ -15,7 +15,7 @@ const sha = s => createHash('sha256').update(String(s)).digest('hex')
 const same = (a, b) => timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)))
 export const SECRET_KEYS = ['GLOZ_TELEGRAM_SESSION', 'GLOZ_SLACK_TOKEN', 'GLOZ_SLACK_CHANNELS', 'GLOZ_DISCORD_CHANNELS', 'GLOZ_GOOGLE_REFRESH_TOKEN']
 const SLACK_SCOPES = 'channels:history,groups:history,im:history,mpim:history,channels:read,groups:read,im:read,mpim:read,channels:write,groups:write,im:write,mpim:write,chat:write,users:read'
-const GOOGLE_SCOPES = ['calendar.readonly'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ')
+const GOOGLE_SCOPES = ['calendar.events'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ')
 
 // state.secrets: what the sign-ins gave back. Applied to env at start and on every change, so the connectors
 // (which read env) use them; reconnect() rebuilds the connectors.

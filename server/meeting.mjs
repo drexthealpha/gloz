@@ -1,5 +1,5 @@
 // The meeting card: 10 minutes before the next Google Calendar meeting, who and when, with "On my way."
-// drafted, to send in the chat where that person last wrote to the wearer. Calendar is read only.
+// drafted, to send in the chat where that person last wrote to the wearer. "move it to 4pm" moves it (server/move.mjs).
 import { fit, countWords, MAX_WORDS } from '../app/src/core/fit.ts'
 export const LEAD_MS = 10 * 60000
 
