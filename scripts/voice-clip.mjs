@@ -70,9 +70,16 @@ try {
   live = false; await grab
   await new Promise(r => mic.exitCode !== null ? r() : mic.on('exit', r))
   writeFileSync(join(OUT, 'at.json'), JSON.stringify({ ...at, frames: times.length }, null, 1))
-  // Each frame is shown until the next was taken.
-  const list = times.map((t, i) => `file '${join(OUT, 'f', `${String(i).padStart(4, '0')}.png`).split('\\').join('/')}'\nduration ${(((times[i + 1] ?? RECORD * 1000) - t) / 1000).toFixed(3)}`).join('\n')
-  writeFileSync(join(OUT, 'list.txt'), list + `\nfile '${join(OUT, 'f', `${String(times.length - 1).padStart(4, '0')}.png`).split('\\').join('/')}'\n`)
+  // Each frame is shown until the next was taken; a frame caught mid-repaint (unlike the next grab) is left out and
+  // the frame before it stays up instead.
+  const file = i => join(OUT, 'f', `${String(i).padStart(4, '0')}.png`).split('\\').join('/')
+  const kept = []
+  for (let i = 0; i < times.length; i++) {
+    const d = ((times[i + 1] ?? RECORD * 1000) - times[i]) / 1000
+    const stable = i + 1 >= times.length || readFileSync(file(i)).equals(readFileSync(file(i + 1)))
+    if (stable || !kept.length) kept.push({ i, d }); else kept[kept.length - 1].d += d
+  }
+  writeFileSync(join(OUT, 'list.txt'), kept.map(k => `file '${file(k.i)}'\nduration ${k.d.toFixed(3)}`).join('\n') + `\nfile '${file(kept.at(-1).i)}'\n`)
   const caption = join(OUT, 'c.txt')
   writeFileSync(caption, `Recorded test audio: ${files.join(' then ')} Gloz's own speech-to-text hears it; the reply is sent.`)
   const FONT = 'C\\:/Windows/Fonts/segoeui.ttf'
