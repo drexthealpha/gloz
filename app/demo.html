@@ -60,6 +60,8 @@
       <ol id="sent"></ol>
       <p class="sub" style="margin-top:24px">Code, tests and results: <a href="https://github.com/drexthealpha/gloz">github.com/drexthealpha/gloz</a></p>
     </main>
+    <!-- A page kept from before a redeploy asks for a script that is gone: it loads itself again, once, fresh. -->
+    <script>addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT' && location.search.indexOf('fresh=') < 0) location.replace(location.pathname + '?fresh=' + Date.now()) }, true)</script>
     <script type="module" src="/src/demo.ts"></script>
   </body>
 </html>
