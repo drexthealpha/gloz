@@ -36,8 +36,8 @@
   "from": "Priya",
   "lang": "hi",
   "text": "अनुबंध का नया मसौदा भेज दिया है। क्या शुक्रवार तक मंज़ूरी मिल सकती है?",
-  "draft": "धन्यवाद, मसौदा मिल गया। देखकर शुक्रवार के बारे में जल्द पुष्टि भेजी जाएगी।",
-  "gloss": "Thanks, the draft arrived. I'll review it and confirm about Friday soon."
+  "draft": "धन्यवाद, मसौदा मिल गया। शुक्रवार के बारे में जल्द बताऊँगा।",
+  "gloss": "Thanks, the draft arrived. I'll confirm about Friday soon."
  },
  {
   "id": "s4",
@@ -76,8 +76,8 @@
   "from": "Minji",
   "lang": "ko",
   "text": "투자자 미팅이 다음 주 화요일로 확정되었습니다. 괜찮으신가요?",
-  "draft": "알려주셔서 감사합니다. 일정 확인 후 화요일 가능 여부를 바로 말씀드리겠습니다.",
-  "gloss": "Thanks for letting me know. I'll check my schedule and tell you about Tuesday right away."
+  "draft": "감사합니다. 일정 확인 후 화요일 여부를 알려드리겠습니다.",
+  "gloss": "Thanks. I'll check my schedule and confirm Tuesday."
  },
  {
   "id": "s8",
@@ -87,7 +87,7 @@
   "lang": "zh",
   "text": "下周三的工厂参观已经安排好了，您几点到？",
   "draft": "谢谢安排！我确认行程后告诉您到达时间。",
-  "gloss": "Thanks for arranging it! I'll tell you my arrival time once my plans are confirmed."
+  "gloss": "Thanks for arranging! I'll send my arrival time once confirmed."
  },
  {
   "id": "s9",
@@ -106,6 +106,6 @@
   "from": "Sam",
   "lang": "en",
   "text": "Can you join the 4pm call with the auditors? It should take 20 minutes.",
-  "draft": "Thanks, let me check my calendar and confirm the 4pm auditors call shortly."
+  "draft": "Thanks, I'll check my calendar and confirm the 4pm call."
  }
 ]

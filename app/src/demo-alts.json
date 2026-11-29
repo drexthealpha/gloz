@@ -29,8 +29,8 @@
  ],
  "s3": [
   {
-   "text": "धन्यवाद, मसौदा मिल गया। देखकर शुक्रवार के बारे में जल्द पुष्टि भेजी जाएगी।",
-   "gloss": "Thanks, the draft arrived. I'll review it and confirm about Friday soon."
+   "text": "धन्यवाद, मसौदा मिल गया। शुक्रवार के बारे में जल्द बताऊँगा।",
+   "gloss": "Thanks, the draft arrived. I'll confirm about Friday soon."
   },
   {
    "text": "ठीक है, शुक्रवार तक मंज़ूरी दे दी जाएगी।",
@@ -85,8 +85,8 @@
  ],
  "s7": [
   {
-   "text": "알려주셔서 감사합니다. 일정 확인 후 화요일 가능 여부를 바로 말씀드리겠습니다.",
-   "gloss": "Thanks for letting me know. I'll check my schedule and tell you about Tuesday right away."
+   "text": "감사합니다. 일정 확인 후 화요일 여부를 알려드리겠습니다.",
+   "gloss": "Thanks. I'll check my schedule and confirm Tuesday."
   },
   {
    "text": "네, 화요일 좋습니다.",
@@ -100,7 +100,7 @@
  "s8": [
   {
    "text": "谢谢安排！我确认行程后告诉您到达时间。",
-   "gloss": "Thanks for arranging it! I'll tell you my arrival time once my plans are confirmed."
+   "gloss": "Thanks for arranging! I'll send my arrival time once confirmed."
   },
   {
    "text": "我上午十点到。",
@@ -127,7 +127,7 @@
  ],
  "s10": [
   {
-   "text": "Thanks, let me check my calendar and confirm the 4pm auditors call shortly."
+   "text": "Thanks, I'll check my calendar and confirm the 4pm call."
   },
   {
    "text": "Yes, I'll join the 4pm call."

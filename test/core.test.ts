@@ -39,7 +39,7 @@ test('double tap on a reply shows the next of three, wraps round, and tap sends 
   const alts = [{ text: 'Yes, 3 works.' }, { text: 'Not today, tomorrow?' }, { text: 'Which 3, am or pm?' }]
   let { s } = run(start(true), { t: 'inbox', msgs: [m('a')] }, { t: 'draft', id: 'a', draft: { text: alts[0].text, by: 'ai', alts } })
   assert.match(card(s).head!, /^↩ AI draft 1\/3 · Ana: /)
-  assert.equal(card(s).hint, 'tap: send · double tap: another · down: skip')
+  assert.equal(card(s).hint, 'Tap or say send · double tap: another · down: skip')
   s = run(s, { t: 'alt' }).s
   assert.equal(s.view, 'draft')
   assert.match(card(s).text, /Not today/)
@@ -196,7 +196,7 @@ test('a reply in another language shows its meaning in the wearer language, and 
   let r = run(start(true), { t: 'inbox', msgs: [m('a', 'هل يمكننا؟')] }, { t: 'draft', id: 'a', draft: { text: 'نعم', gloss: 'Yes', by: 'ai', langName: 'Arabic' } as any })
   assert.equal(card(r.s).head, '↩ AI draft · Ana: هل يمكننا؟')
   assert.equal(card(r.s).text, 'Yes')
-  assert.match(card(r.s).hint!, /^Arabic: tap: send/)
+  assert.match(card(r.s).hint!, /^Arabic: Tap or say send/)
   r = run(r.s, { t: 'tap' })
   assert.equal(r.fx[0].text, 'نعم')
 })

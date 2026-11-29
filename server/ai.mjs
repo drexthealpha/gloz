@@ -2,6 +2,7 @@
 // Providers are tried in order; a failing one is skipped, so one outage
 // does not stop drafts (complaint: "AI stops responding", server errors).
 import { DRAFT_SYSTEM } from '../app/src/core/prompt.ts'
+import { fit } from '../app/src/core/fit.ts'
 import { guessLang, NAMES, HOLDING } from './lang.mjs'
 import { createHash } from 'node:crypto'
 
@@ -102,7 +103,9 @@ export async function draft(msg, thread = [], askText = '', myLang = 'en') {
   }
   const user = [
     `Chat: ${msg.chat}`,
-    ...thread.slice(-8).map(t => `${t.from}: ${t.text}`),
+    // Privacy: by default the AI sees only the message being answered; earlier messages of the chat (up to 8) only
+    // when the wearer turns them on (GLOZ_CONTEXT=1).
+    ...(env.GLOZ_CONTEXT === '1' ? thread.slice(-8) : []).map(t => `${t.from}: ${t.text}`),
     `${msg.from}: ${msg.text}`,
     askText ? `Wearer's instruction: ${askText}` : 'Wearer gave no instruction.',
   ].join('\n')
@@ -113,12 +116,13 @@ export async function draft(msg, thread = [], askText = '', myLang = 'en') {
     return { text, gloss: lang === myLang ? undefined : HOLDING[myLang] || HOLDING.en, lang: guessLang(text), langName: NAMES[guessLang(text)], by: 'default' }
   }
   const j = json(out.text)
-  const text = String(j.reply).trim()
+  // At most 12 words on the lens, whatever the model wrote.
+  const text = fit(String(j.reply).trim())
   const rl = guessLang(text)
-  const gloss = j.gloss && rl !== myLang ? String(j.gloss).trim() : undefined
+  const gloss = j.gloss && rl !== myLang ? fit(String(j.gloss).trim()) : undefined
   // Up to three replies to pick from with a swipe or the ring: the first, then the AI's alternatives.
   const alts = [{ text, gloss }, ...(Array.isArray(j.alts) ? j.alts : []).filter(a => a && String(a.reply || '').trim()).slice(0, 2)
-    .map(a => ({ text: String(a.reply).trim(), gloss: a.gloss && guessLang(String(a.reply)) !== myLang ? String(a.gloss).trim() : undefined }))]
+    .map(a => ({ text: fit(String(a.reply).trim()), gloss: a.gloss && guessLang(String(a.reply)) !== myLang ? fit(String(a.gloss).trim()) : undefined }))]
   const score = Math.max(1, Math.min(5, Math.round(Number(j.importance)) || 3))
   const line = j.line ? String(j.line).trim() : undefined
   const meaning = j.meaning && guessLang(msg.text) !== myLang ? String(j.meaning).trim() : undefined
@@ -134,6 +138,6 @@ export async function translate(text, myLang = 'en') {
 // One sentence for a long message, in the wearer's language, shown before the full text.
 export async function brief(text, myLang = 'en') {
   if (!aiReady() || [...text].length <= 280) return undefined
-  const out = await ask(`Say what this message wants from the reader in one sentence of at most 20 words, in ${NAMES[myLang] || myLang}. Return only the sentence.`, text)
-  return out.text.trim()
+  const out = await ask(`Say what this message wants from the reader in one sentence of at most 10 words, in ${NAMES[myLang] || myLang}. Return only the sentence.`, text)
+  return fit(out.text.trim(), 10)
 }

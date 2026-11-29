@@ -296,10 +296,12 @@ ${text}`) ? [409, { error: 'this key already sent a different reply' }] : [200, 
     const out = mark ? `${text}\n\n${by === 'ai' ? 'via Gloz · AI draft' : 'via Gloz'}` : text
     const t0 = now()
     try { await c.send({ id, ref: r.ref }, out, { by }) } catch (e) { return [503, { error: String(e.message || e), retry: true }] }
-    keep(book.delivered, now() - t0)
+    // One reading of the clock for both numbers, so tap to delivered is exactly the wait plus send to delivered.
+    const took = now() - t0
+    keep(book.delivered, took)
     // Tap to delivered: the time the reply waited on the glasses (the 2 s undo window, any drop) plus the send itself.
     const w = Number(waited)
-    if (w >= 0 && w < 600000) keep(book.tapped, w + now() - t0)
+    if (w >= 0 && w < 600000) keep(book.tapped, w + took)
     book.sent++
     if (by === 'ai') book.asDrafted++
     state.sent[key] = { at: Date.now(), h: sha(`${id}

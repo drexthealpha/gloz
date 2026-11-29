@@ -42,6 +42,20 @@ export class Outbox {
     return true
   }
 
+  // Hold to speak while a reply is going out: it waits for the words (at most a minute, so a crash never keeps it).
+  pause(msgId: string): boolean {
+    const held = this.items.filter(p => p.msgId === msgId && (p.notBefore ?? 0) > this.now())
+    for (const p of held) p.notBefore = this.now() + 60000
+    if (held.length) this.save()
+    return held.length > 0
+  }
+
+  // The words were not "undo": the paused reply goes after holdMs.
+  resume(msgId: string, holdMs = 0) {
+    for (const p of this.items) if (p.msgId === msgId && (p.notBefore ?? 0) > this.now()) p.notBefore = this.now() + holdMs
+    this.save()
+  }
+
   // The link is back: every waiting reply is due now, not after its back-off.
   retryNow() { for (const p of this.items) p.nextAt = 0; this.save() }
 

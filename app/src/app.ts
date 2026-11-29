@@ -162,6 +162,16 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
         clearTimeout(held[f.msg.id]); delete held[f.msg.id]
         outbox.cancel(f.msg.id)
         return
+      case 'pause':
+        clearTimeout(held[f.msg.id]); delete held[f.msg.id]
+        outbox.pause(f.msg.id)
+        return
+      case 'resume': {
+        outbox.resume(f.msg.id)
+        const id = f.msg.id
+        held[id] = setTimeout(async () => { delete held[id]; await outbox.flush(); dispatch({ t: 'sent', queued: outbox.size }) }, 0)
+        return
+      }
       case 'read': api?.read(f.msg.id); store.set('gloz.seen', JSON.stringify(s.seen)); return
       case 'seen': store.set('gloz.seen', JSON.stringify(s.seen)); store.set('gloz.skipped', JSON.stringify(s.skippedMsgs ?? [])); return
       case 'mic':

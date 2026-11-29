@@ -1,0 +1,54 @@
+{
+ "what": "voice commands from recorded audio, through a Gloz server POST /stt and the glasses flow",
+ "voice": "Windows speech voice (eval/voice-make.ps1)",
+ "at": "2026-11-29",
+ "rows": [
+  {
+   "file": "eval/voice/send.wav",
+   "said": "Send.",
+   "heard": "Send.",
+   "engine": "nearai",
+   "action": "send",
+   "want": "send",
+   "ok": true
+  },
+  {
+   "file": "eval/voice/next.wav",
+   "said": "Next.",
+   "heard": "Next",
+   "engine": "nearai",
+   "action": "next draft",
+   "want": "next draft",
+   "ok": true
+  },
+  {
+   "file": "eval/voice/skip.wav",
+   "said": "Skip.",
+   "heard": "Skip",
+   "engine": "nearai",
+   "action": "skip",
+   "want": "skip",
+   "ok": true
+  },
+  {
+   "file": "eval/voice/undo.wav",
+   "said": "Undo.",
+   "heard": "Undo.",
+   "engine": "nearai",
+   "action": "undo",
+   "want": "undo",
+   "ok": true
+  },
+  {
+   "file": "eval/voice/say.wav",
+   "said": "Say yes, three PM.",
+   "heard": "Say yes, 3pm.",
+   "engine": "nearai",
+   "action": "say-and-send: yes, 3pm.",
+   "want": "say-and-send",
+   "ok": true
+  }
+ ],
+ "passed": 5,
+ "of": 5
+}

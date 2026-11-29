@@ -191,7 +191,7 @@ for (const [i, s] of scenes.entries()) {
   const t = JSON.parse(readFileSync(join(ROOT, 'eval', 'results', 'time.json'), 'utf8'))
   const five = ['Arabic', 'Persian', 'Hindi', 'Thai', 'Hebrew']
   const g = five.reduce((n, k) => n + h.by[k].glozA, 0), p = five.reduce((n, k) => n + h.by[k].plainA, 0)
-  const lines = [`200 held-out messages, 10 scripts, in the Even Hub simulator:`, `Arabic, Persian, Hindi, Thai, Hebrew shown: plain G2 text ${p} of 100, Gloz ${g} of 100.`, `Scripts where Gloz is read with weaker eyesight than plain text: ${h.wins} of 10.`, `Message seen to reply sent: ${t.plainMedian.toFixed(1)} s spoken in full, ${t.glozMedian.toFixed(1)} s with Gloz.`, 'github.com/drexthealpha/gloz']
+  const lines = [`200 held-out messages, 10 scripts, in the Even Hub simulator:`, `Arabic, Persian, Hindi, Thai, Hebrew shown: plain G2 text ${p} of 100, Gloz ${g} of 100.`, `Scripts where Gloz is read with weaker eyesight than plain text: ${h.wins} of 10.`, `Modelled, message seen to reply sent: ${t.plainMedian.toFixed(1)} s spoken, ${t.glozMedian.toFixed(1)} s with Gloz.`, 'github.com/drexthealpha/gloz']
   const txt = join(OUT, 'c-end.txt')
   writeFileSync(txt, lines.join('\n'))
   const mp4 = join(OUT, 'p-end.mp4')

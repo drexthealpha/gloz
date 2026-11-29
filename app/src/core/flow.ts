@@ -2,6 +2,7 @@
 // Inputs are events; outputs are the next state plus effects for the shell to run.
 import type { Card, Draft, Msg } from './types'
 import { words, langName } from './words.ts'
+import { fit, countWords, MAX_WORDS } from './fit.ts'
 
 export type View = 'message' | 'draft' | 'listen' | 'thinking' | 'sent' | 'skipped' | 'empty' | 'pair'
 
@@ -18,7 +19,8 @@ export interface State {
   checkedAt?: number                // last time the inbox was checked
   mutedMsgs?: Msg[]                 // muted here; back with Unmute
   reading?: string                 // the message the wearer went up to read whole; its reply waits under it
-  heldFrom?: 'draft' | 'message'   // where a hold started, so going back returns there
+  heldFrom?: 'draft' | 'message' | 'sent'   // where a hold started, so going back returns there
+  sayAndSend?: string               // "say ...": the reply drafted from those words is sent as soon as it is written
   skippedMsgs?: Msg[]               // skipped here, still unread at the source; can come back
   note?: string                     // a short word in place of the hint for a moment ("Checked ✓")
   sendResult?: 'sent' | 'saved'    // what the outbox said about the last send
@@ -45,6 +47,8 @@ export type Effect =
   | { e: 'draft'; msg: Msg; ask?: string }
   | { e: 'send'; msg: Msg; text: string }
   | { e: 'undo'; msg: Msg }         // the reply still held is taken back
+  | { e: 'pause'; msg: Msg }        // the reply going out waits while the wearer speaks
+  | { e: 'resume'; msg: Msg }       // the words were not "undo": it goes
   | { e: 'mic'; on: boolean }
   | { e: 'read'; msg: Msg }         // answered: mark as read at the source
   | { e: 'seen'; msg: Msg }         // skipped: never shown again here, still unread at the source
@@ -57,14 +61,16 @@ export function start(paired: boolean): State {
 
 // One word is enough to act. Anything else the wearer says becomes an
 // instruction for a new draft, which still waits for a tap or "send".
-const WORDS: Record<string, 'send' | 'skip' | 'back'> = {
-  send: 'send', yes: 'send', 'send it': 'send', skip: 'skip', next: 'skip', later: 'skip', back: 'back',
+type Said = 'send' | 'alt' | 'skip' | 'undo' | 'back'
+const WORDS: Record<string, Said> = {
+  send: 'send', yes: 'send', 'send it': 'send', next: 'alt', another: 'alt', 'next draft': 'alt', 'other one': 'alt',
+  skip: 'skip', later: 'skip', undo: 'undo', 'take it back': 'undo', "don't send": 'undo', back: 'back',
   'أرسل': 'send', 'ارسل': 'send', 'بفرست': 'send', 'भेजो': 'send', 'ส่ง': 'send', 'שלח': 'send',
   '送信': 'send', '보내': 'send', '发送': 'send', '發送': 'send', 'отправь': 'send', 'отправить': 'send',
   'تخطى': 'skip', 'تخط': 'skip', 'بعدی': 'skip', 'דלג': 'skip', 'छोड़ो': 'skip', 'ข้าม': 'skip',
   'スキップ': 'skip', '넘겨': 'skip', '跳过': 'skip', '跳過': 'skip', 'дальше': 'skip', 'пропусти': 'skip',
 }
-export function word(text: string): 'send' | 'skip' | 'back' | null {
+export function word(text: string): Said | null {
   const w = text.toLowerCase().replace(/[.!?,。！？،]/g, '').trim()
   return WORDS[w] ?? null
 }
@@ -122,6 +128,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       return { s: prefetch(n, fx), fx }
     }
     case 'draft':
+      // "say ...": the reply written from the wearer's words goes at once (1 input), still with the undo window.
+      if (s.sayAndSend === ev.id && msg?.id === ev.id && ev.draft) { const n = { ...s, sayAndSend: undefined, drafts: { ...s.drafts, [ev.id]: ev.draft }, view: 'draft' as View }; return { s: send(n, fx), fx } }
       return { s: { ...s, drafts: { ...s.drafts, [ev.id]: ev.draft ?? 'failed' }, view: msg?.id === ev.id && (s.view === 'thinking' || (ev.draft && s.view === 'message' && s.reading !== ev.id)) ? 'draft' : s.view }, fx }
     case 'tap':
       if (s.view === 'empty' || s.view === 'pair') return { s, fx: [{ e: 'refresh' }] }
@@ -136,7 +144,7 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
         if (typeof d !== 'object') { fx.push({ e: 'draft', msg }); return { s: { ...s, view: 'thinking', drafts: { ...s.drafts, [msg.id]: 'pending' } }, fx } }
         return { s: send(s, fx), fx }
       }
-      if (s.view === 'listen') { fx.push({ e: 'mic', on: false }); return { s: { ...s, view: 'thinking' }, fx } }
+      if (s.view === 'listen') { fx.push({ e: 'mic', on: false }); return { s: { ...s, view: 'thinking', hearing: true }, fx } }
       if (s.view === 'sent') return { s: advance(s, fx), fx }
       return { s, fx }
     case 'next':
@@ -163,6 +171,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (!msg) return { s, fx }
       // Undo: while the reply is still held (a few seconds), up takes it back; nothing is sent.
       if (s.view === 'sent' && !s.sendResult) { fx.push({ e: 'undo', msg }, { e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notSent' } }); return { s: { ...s, view: 'draft', note: '\u0000notSent' }, fx } }
+      // Up while speaking over a reply going out: it goes, as if nothing was said.
+      if ((s.view === 'listen' || s.view === 'thinking') && s.heldFrom === 'sent') { if (s.view === 'listen') fx.push({ e: 'mic', on: false }); fx.push({ e: 'resume', msg }); return { s: { ...s, view: 'sent', heldFrom: undefined, hearing: false }, fx } }
       // Back from words being written goes where the hold began: the reply, if there was one.
       if (s.view === 'thinking' && s.heldFrom === 'draft' && typeof s.drafts[msg.id] === 'object') return { s: { ...s, view: 'draft', heldFrom: undefined }, fx }
       // Up on the second or third reply goes back one reply; on the first, back to the message.
@@ -173,6 +183,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       return { s, fx }
     case 'hold':
       if (!msg || s.view === 'empty') { fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000nothingToReply' } }); return { s: { ...s, note: '\u0000nothingToReply' }, fx } }
+      // Hold while a reply is going out: it waits, and "undo" takes it back.
+      if (s.view === 'sent' && !s.sendResult) { fx.push({ e: 'pause', msg }, { e: 'mic', on: true }); return { s: { ...s, view: 'listen', heard: undefined, heldFrom: 'sent' }, fx } }
       if (s.view === 'sent' || s.view === 'skipped') return { s, fx }
       fx.push({ e: 'mic', on: true })
       return { s: { ...s, view: 'listen', heard: undefined, heldFrom: s.view === 'draft' ? 'draft' : 'message' }, fx }
@@ -185,6 +197,18 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (!msg || !s.hearing) return { s, fx }
       s = { ...s, hearing: false }
       const w = word(ev.text)
+      if (s.heldFrom === 'sent') {
+        if (w === 'undo') { fx.push({ e: 'undo', msg }, { e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notSent' } }); return { s: { ...s, view: 'draft', heldFrom: undefined, note: '\u0000notSent' }, fx } }
+        fx.push({ e: 'resume', msg })
+        return { s: { ...s, view: 'sent', heldFrom: undefined }, fx }
+      }
+      if (w === 'alt') {
+        const d = s.drafts[msg.id]
+        if (typeof d !== 'object') return { s: { ...s, view: 'message' }, fx }
+        const pick = d.alts && d.alts.length > 1 ? ((d.pick ?? 0) + 1) % d.alts.length : 0
+        return { s: { ...s, view: 'draft', drafts: d.alts && d.alts.length > 1 ? { ...s.drafts, [msg.id]: { ...d, ...d.alts[pick], pick } } : s.drafts }, fx }
+      }
+      if (w === 'undo') return { s: { ...s, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
       if (w === 'send') return { s: send({ ...s, view: 'draft' }, fx), fx }
       if (w === 'skip') return { s: advance({ ...s, view: 'skipped' }, fx), fx }   // same as a swipe: still unread at the source
       if (w === 'back') return { s: { ...s, view: 'message' }, fx }
@@ -192,8 +216,10 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
         fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notHeard' } })
         return { s: { ...s, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message', note: '\u0000notHeard' }, fx }
       }
-      fx.push({ e: 'draft', msg, ask: ev.text })
-      return { s: { ...s, view: 'thinking', heard: ev.text, drafts: { ...s.drafts, [msg.id]: 'pending' } }, fx }
+      // "say yes, 3pm": the reply is written from those words and sent (1 input); other words rewrite the reply and wait for a tap.
+      const say = ev.text.trim().match(/^say[\s,:]+(.+)$/i)
+      fx.push({ e: 'draft', msg, ask: say ? say[1] : ev.text })
+      return { s: { ...s, view: 'thinking', heard: ev.text, drafts: { ...s.drafts, [msg.id]: 'pending' }, sayAndSend: say ? msg.id : undefined }, fx }
     }
     case 'sent':
       // Long enough to read; longer when the reply is waiting for the signal.
@@ -243,6 +269,7 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       // A double tap while saying a reply, or while it is being written down, goes back to where the hold began.
       if (s.view !== 'listen' && !(s.view === 'thinking' && s.hearing)) return { s, fx }
       if (s.view === 'listen') fx.push({ e: 'mic', on: false })
+      if (s.heldFrom === 'sent' && msg) { fx.push({ e: 'resume', msg }); return { s: { ...s, view: 'sent', heldFrom: undefined, hearing: false }, fx } }
       fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000cancelled' } })
       return { s: { ...s, view: s.heldFrom === 'draft' ? 'draft' : 'message', heldFrom: undefined, hearing: false, note: '\u0000cancelled' }, fx }
   }
@@ -292,8 +319,11 @@ function cardOf(s: State, lang: string): Card {
     const hint = d.gloss && name ? `${w.inLang(name)} ${base}` : base
     // One line of what they wrote, so the reply is read against it without going back.
     const said = ((msg as Msg & { brief?: string }).brief ?? msg.translated ?? msg.text).replace(/\s+/g, ' ').trim()
-    const line = [...said].length > 40 ? `${[...said].slice(0, 39).join('').trimEnd()}…` : said
-    return { kind: 'draft', head: `↩ ${ai}${msg.from}: ${line}`, text: d.gloss ?? d.text, hint, progress }
+    const cut = [...said].length > 40 ? `${[...said].slice(0, 39).join('').trimEnd()}…` : said
+    // The whole top line stays within 12 words: who, then as much of what they wrote as fits.
+    const pre = `↩ ${ai}${msg.from}:`
+    const line = fit(cut, Math.max(1, MAX_WORDS - countWords(pre)))
+    return { kind: 'draft', head: `${pre} ${line}`, text: fit(d.gloss ?? d.text), hint, progress }
   }
   // A long message starts with one sentence saying what it wants, then the full text.
   const brief = (msg as Msg & { brief?: string }).brief
