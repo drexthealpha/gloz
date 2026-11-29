@@ -132,6 +132,8 @@ function preDraft(m: any): Draft & { lang?: string } {
 
 class DemoApi implements Api {
   online = true
+  // The wearer's words are typed here, so the app waits for them as long as it takes.
+  typed = true
   sent: { to: string; text: string; meaning?: string }[] = (() => { try { return JSON.parse(sessionStorage.getItem('gloz.demo.sent') || '[]') } catch { return [] } })()
   glosses: Record<string, string | undefined> = {}
   drafts: Record<string, Draft> = {}

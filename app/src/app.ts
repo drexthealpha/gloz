@@ -5,7 +5,7 @@ import { shows } from './core/chats.ts'
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
 import { start, step, card, isDraft, type State, type Event, type Effect } from './core/flow.ts'
 import { Outbox, type Store } from './core/outbox.ts'
-import { tapTooSoon, within, HEARING_MS } from './core/guard.ts'
+import { tapTooSoon, hearing } from './core/guard.ts'
 import { quietUntil, quietNote } from './core/quiet.ts'
 import { DEFAULT_SETTINGS, type Settings, type Card } from './core/types.ts'
 import { Glasses } from './glasses.ts'
@@ -173,7 +173,7 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
           const all = new Uint8Array(pcm.reduce((n, c) => n + c.length, 0))
           let o = 0
           for (const c of pcm) { all.set(c, o); o += c.length }
-          try { dispatch({ t: 'heard', text: (await within(api.stt(all, settings.myLang), HEARING_MS, { text: '' })).text }) } catch (e) { dispatch({ t: 'heard', text: '' }); if (/stt 503/.test(String(e))) dispatch({ t: 'note', text: 'No speech engine on the server', ms: 3500 }) }
+          try { dispatch({ t: 'heard', text: (await hearing(api.stt(all, settings.myLang), Boolean((api as { typed?: boolean }).typed), { text: '' })).text }) } catch (e) { dispatch({ t: 'heard', text: '' }); if (/stt 503/.test(String(e))) dispatch({ t: 'note', text: 'No speech engine on the server', ms: 3500 }) }
         }
         return
       case 'refresh': { const n = await poll(); const w = words(settings.myLang); dispatch({ t: 'note', text: n < 0 ? w.laterOnline : n ? w.someNew(n) : w.nothingNew }); return }
