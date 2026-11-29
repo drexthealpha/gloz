@@ -144,7 +144,8 @@ class DemoApi implements Api {
   async inbox(after: number) {
     if (!this.online) throw new Error('offline')
     // Each message comes with its reply already drafted, as on the glasses: nothing to wait for, nothing that changes on screen.
-    return { msgs: after ? [] : (samples as any[]).map((m, i) => { const d = preDraft(m); this.glosses[m.id] = d.gloss; return { ...m, draft: d, at: Date.now() - i * 60000 } }) as unknown as Msg[], after: 1 }
+    // The digest card is read, not answered: it comes with no reply.
+    return { msgs: after ? [] : (samples as any[]).map((m, i) => { if (m.noReply) return { ...m, at: Date.now() - i * 60000 }; const d = preDraft(m); this.glosses[m.id] = d.gloss; return { ...m, draft: d, at: Date.now() - i * 60000 } }) as unknown as Msg[], after: 1 }
   }
   async draft(id: string, _lang: string, ask?: string) {
     if (ask) { const m = (samples as any[]).find(x => x.id === id); try { const d = await liveDraft(m.from, m.chat, m.text, ask); this.glosses[id] = d.gloss; return d } catch {} }

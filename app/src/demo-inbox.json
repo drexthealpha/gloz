@@ -20,6 +20,15 @@
   "draft": "On my way."
  },
  {
+  "id": "s0d",
+  "source": "telegram",
+  "chat": "Telegram digest",
+  "from": "Telegram digest",
+  "lang": "en",
+  "noReply": true,
+  "text": "Crypto Desk: 14 new · ETF inflows hit a record this week\nBuilders DAO: 3 new · Grant round two opens Monday\nMarket Notes: 6 new · Rates hold steady after the vote"
+ },
+ {
   "id": "s2",
   "source": "slack",
   "chat": "#finance",
