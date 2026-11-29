@@ -154,3 +154,17 @@ test('a sound the speech engine names in near-silence ("*crickets*", "[BLANK_AUD
   const w = speak(onReply(), '*cough* send')
   assert.equal(w.fx.filter(f => f.e === 'send').length, 1)
 })
+
+test('hands-free: words from the room around the wearer change nothing; only a command or "say ..." acts', () => {
+  const s = onReply()
+  const room = run(s, { t: 'hold', auto: true }, { t: 'release' }, { t: 'heard', text: "it's not a truck" })
+  assert.ok(!room.fx.some(f => f.e === 'draft' || f.e === 'send'))
+  assert.equal(room.s.view, 'draft')
+  const say = run(s, { t: 'hold', auto: true }, { t: 'release' }, { t: 'heard', text: 'Say yes, 3pm' })
+  assert.equal(say.fx.find(f => f.e === 'draft')?.ask, 'yes, 3pm')
+  const next = run(s, { t: 'hold', auto: true }, { t: 'release' }, { t: 'heard', text: 'Another' })
+  assert.match(card(next.s).text, /Not today/)
+  // Held by the wearer, any words rewrite the reply, as before.
+  const held = run(s, { t: 'hold' }, { t: 'release' }, { t: 'heard', text: 'tell her three is fine' })
+  assert.ok(held.fx.some(f => f.e === 'draft'))
+})

@@ -226,8 +226,9 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (w === 'send') return { s: send({ ...s, view: 'draft' }, fx), fx }
       if (w === 'skip') return { s: advance({ ...s, view: 'skipped' }, fx), fx }   // same as a swipe: still unread at the source
       if (w === 'back') return { s: { ...s, view: 'message' }, fx }
-      // Hands-free and nothing said: back to the reply quietly, no "didn't catch that".
-      if (!said.trim() && s.auto) return { s: { ...s, auto: undefined, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
+      // Hands-free, when Gloz opened the microphone itself: only a command word or "say ..." acts. Nothing said, or
+      // words from the room around the wearer, go back to the reply quietly and change nothing.
+      if (s.auto && !/^say[\s,:]+\S/i.test(said.trim())) return { s: { ...s, auto: undefined, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
       if (!said.trim()) {
         fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notHeard' } })
         return { s: { ...s, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message', note: '\u0000notHeard' }, fx }

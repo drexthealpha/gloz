@@ -13,7 +13,7 @@ const OUT = join(ROOT, 'out', 'video-meet2')
 rmSync(OUT, { recursive: true, force: true }); mkdirSync(join(OUT, 'f'), { recursive: true })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const CODE = '246810'
-const be = spawn(process.execPath, ['--env-file-if-exists=.env', 'server/index.mjs'], { cwd: ROOT, env: { ...process.env, PORT: '8787', GLOZ_PAIR_CODE: CODE, GLOZ_DATA: join(ROOT, 'server', 'data'), GLOZ_STT_LOCAL: '0' }, stdio: 'ignore' })
+const be = spawn(process.execPath, ['--env-file-if-exists=.env', 'server/index.mjs'], { cwd: ROOT, env: { ...process.env, PORT: '8787', GLOZ_PAIR_CODE: CODE, GLOZ_DATA: join(ROOT, 'server', 'data'), GLOZ_STT_LOCAL: '0', GLOZ_TELEGRAM_SESSION: '' }, stdio: 'ignore' })
 const vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', '5173', '--strictPort'], { cwd: join(ROOT, 'app'), stdio: 'ignore' })
 let sim, ps, mic
 try {
