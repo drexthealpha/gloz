@@ -249,6 +249,17 @@ export function gmail() {
       const raw = [`To: ${r.to}`, `Subject: =?UTF-8?B?${Buffer.from(subject).toString('base64')}?=`, `In-Reply-To: ${r.msgid}`, `References: ${r.msgid}`, 'Content-Type: text/plain; charset=UTF-8', ...(by ? [`X-Gloz-Written-By: ${by}`] : []), '', text].join('\r\n')
       await getJSON(`${G}/messages/send`, { method: 'POST', headers: { authorization: `Bearer ${await auth()}`, 'content-type': 'application/json' }, body: JSON.stringify({ raw: Buffer.from(raw).toString('base64url'), threadId: r.thread }) })
     },
+    // For the meeting brief: the subject of this person's latest mail (last 30 days), read when the card is made,
+    // never kept. Only the subject line, not the mail.
+    async lastMail(name) {
+      const h = { authorization: `Bearer ${await auth()}` }
+      const j = await getJSON(`${G}/messages?q=${encodeURIComponent(`from:"${String(name).replace(/"/g, '')}" newer_than:30d`)}&maxResults=1`, { headers: h })
+      const mid = j.messages?.[0]?.id
+      if (!mid) return null
+      const m = await getJSON(`${G}/messages/${mid}?format=metadata&metadataHeaders=Subject`, { headers: h })
+      const subject = hdr(m.payload || {}, 'subject')
+      return subject ? { subject, at: Number(m.internalDate) } : null
+    },
     async read(msg) {
       await getJSON(`${G}/messages/${msg.ref.mid}/modify`, { method: 'POST', headers: { authorization: `Bearer ${await auth()}`, 'content-type': 'application/json' }, body: JSON.stringify({ removeLabelIds: ['UNREAD'] }) }).catch(() => {})
     },

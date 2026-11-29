@@ -172,7 +172,9 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
       if (!chat) return
       state.meets[ev.id] = now()
       dirty = true
-      add(meetingMsg(ev, chat))
+      let mail = null
+      for (const c of connectors) { if (!c.lastMail) continue; try { mail = await c.lastMail(ev.who) } catch {} }
+      add(meetingMsg(ev, chat, mail))
     } catch (e) { health.errors.calendar = String(e.message || e) }
   }
   let timer = null

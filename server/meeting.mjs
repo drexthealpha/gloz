@@ -44,17 +44,21 @@ export function sameName(name, who) {
 export const clock = at => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 
 // The card as a message: from the person, in the app they wrote from, with the reply drafted.
-// The brief has two sources: the event's own first line, and what that person last wrote (read again from the
-// service for this card, shown, never stored or sent to the AI). The whole line stays within 12 words.
-export function meetingMsg(ev, chat) {
+// The brief has up to three sources: the event's own first line, what that person last wrote (read again from the
+// chat service for this card), and the subject of their latest mail (Gmail, when connected). Shown, never stored or
+// sent to the AI. The whole line stays within 12 words.
+export function meetingMsg(ev, chat, mail) {
   const app = chat.source[0].toUpperCase() + chat.source.slice(1)
   // The card's line already starts with who; a title that only repeats the name ("Call with Sam") is left out, so the
   // brief and what they last wrote fit on the one line.
   const title = ev.title && !sameName(String(ev.title).match(/\bwith\s+(.+)$/i)?.[1] || '', ev.who) ? ev.title : ''
   const head = `${title ? `${title}, ` : ''}${clock(ev.at)}${ev.brief ? ` · ${ev.brief}` : ''}`
   const said = String(chat.last || '').replace(/\s+/g, ' ').trim()
-  const room = MAX_WORDS - countWords(head) - 2
-  const text = said && room > 0 ? `${head} · last: ${fit(said, room)}` : head
+  const subject = String(mail?.subject || '').replace(/\s+/g, ' ').trim()
+  let text = head
+  // The mail subject first (short, and the third source), then what they last wrote, each fitted to the room left.
+  if (subject && MAX_WORDS - countWords(text) - 2 > 0) text = `${text} · mail: ${fit(subject, Math.min(4, MAX_WORDS - countWords(text) - 2))}`
+  if (said && MAX_WORDS - countWords(text) - 2 > 0) text = `${text} · last: ${fit(said, MAX_WORDS - countWords(text) - 2)}`
   return {
     id: `meet:${ev.id}`, source: chat.source, chat: chat.chat, from: `${ev.who} · ${app}`,
     text, at: Date.now(), ref: chat.ref, meeting: true,

@@ -104,3 +104,11 @@ test('a title that only repeats the person is left out of the card line; any oth
   assert.equal(meetingMsg({ id: 'a', title: 'Call with Drex', at, who: 'Drex', brief: 'Pricing deck' }, chat).text, `${clock(at)} · Pricing deck · last: Hey`)
   assert.equal(meetingMsg({ id: 'b', title: 'Pricing call', at, who: 'Sam Lee', brief: '' }, chat).text, `Pricing call, ${clock(at)} · last: Hey`)
 })
+
+test('the meeting brief takes a third source when Gmail is connected: the subject of their latest mail, within 12 words', async () => {
+  const { countWords } = await import('../app/src/core/fit.ts')
+  const at = Date.parse('2026-11-28T15:00:00Z')
+  const m = meetingMsg({ id: 'm3', title: 'Call with Sam', at, who: 'Sam', brief: 'Pricing deck' }, { source: 'discord', chat: 'c', ref: {}, at: 1, last: 'Bring the signed contract please' }, { subject: 'Q4 contract draft v3 for review', at: 1 })
+  assert.match(m.text, /^\d\d:\d\d · Pricing deck · mail: Q4 contract draft v3… · last: /)
+  assert.ok(countWords(m.text) <= 12, m.text)
+})
