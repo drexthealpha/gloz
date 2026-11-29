@@ -119,7 +119,10 @@ export async function draft(msg, thread = [], askText = '', myLang = 'en') {
   // At most 12 words on the lens, whatever the model wrote.
   const text = fit(String(j.reply).trim())
   const rl = guessLang(text)
-  const gloss = j.gloss && rl !== myLang ? fit(String(j.gloss).trim()) : undefined
+  // A reply in a language the wearer does not read always comes with its meaning: when the model left it out, one
+  // short translation of the reply itself fills it in (only the reply goes, nothing of the chat).
+  let gloss = j.gloss && rl !== myLang ? fit(String(j.gloss).trim()) : undefined
+  if (!gloss && rl !== myLang) { try { gloss = fit(await translate(text, myLang)) || undefined } catch {} }
   // Up to three replies to pick from with a swipe or the ring: the first, then the AI's alternatives.
   const alts = [{ text, gloss }, ...(Array.isArray(j.alts) ? j.alts : []).filter(a => a && String(a.reply || '').trim()).slice(0, 2)
     .map(a => ({ text: fit(String(a.reply).trim()), gloss: a.gloss && guessLang(String(a.reply)) !== myLang ? fit(String(a.gloss).trim()) : undefined }))]

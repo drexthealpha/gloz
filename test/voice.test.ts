@@ -133,3 +133,13 @@ test('the glasses menu offers Hands-free on/off', async () => {
   assert.ok(menuItems('en').some(x => x.itemName === 'Hands-free on/off' && x.itemID === 9))
   assert.ok(menuItems('ar').some(x => x.itemID === 9))
 })
+
+test('outbox: two flushes at once send a reply once', async () => {
+  let t = 10000
+  const sent: string[] = []
+  const store = new Map<string, string>()
+  const box = new Outbox({ get: k => store.get(k) ?? null, set: (k, v) => { store.set(k, v) } }, async p => { sent.push(p.text); await new Promise(r => setTimeout(r, 30)); return 'ok' }, () => t)
+  box.add('a', 'On my way.')
+  await Promise.all([box.flush(), box.flush()])
+  assert.deepEqual(sent, ['On my way.'])
+})

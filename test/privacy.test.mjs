@@ -40,3 +40,23 @@ test('a draft the model writes too long is cut to 12 words before it reaches the
     for (const a of d.alts) assert.ok(n(a.text) <= 12, a.text)
   } finally { globalThis.fetch = realFetch; for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k]; Object.assign(process.env, saved) }
 })
+
+test('a reply in a language the wearer does not read always comes with its meaning, even when the model left it out', async () => {
+  const saved = { ...process.env }
+  process.env.GLOZ_OPENROUTER_KEY = 'test-only'
+  const realFetch = globalThis.fetch
+  const sent = []
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body); sent.push(body.messages.at(-1).content)
+    const reply = /Translate/.test(body.messages[0].content) ? "I'll arrive at ten." : JSON.stringify({ reply: '我上午十点到。', alts: [], importance: 3 })
+    return new Response(JSON.stringify({ choices: [{ message: { content: reply } }] }), { status: 200 })
+  }
+  try {
+    const { draft } = await import('../server/ai.mjs')
+    const d = await draft({ id: 'zh1', chat: 'Team', from: 'Wei', text: '你几点到？' }, [], '', 'en')
+    assert.equal(d.text, '我上午十点到。')
+    assert.equal(d.gloss, "I'll arrive at ten.")
+    // Only the reply itself was sent to be translated.
+    assert.equal(sent.at(-1), '我上午十点到。')
+  } finally { globalThis.fetch = realFetch; for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k]; Object.assign(process.env, saved) }
+})

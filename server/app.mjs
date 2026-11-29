@@ -296,8 +296,16 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
     try { return [200, { ...noteAi(id, await ai.draft(m, thread, ask || '', lang || 'en')), ms: Math.round(performance.now() - t0) }] } catch (e) { return [503, { error: String(e.message || e) }] }
   }
 
+  // The same reply arriving twice at once (two flushes on the phone) is sent once: the second waits for the first.
+  const inflight = new Map()
   async function sendReply({ req }) {
-    const { key, id, text, mark, waited } = await body(req)
+    const b = await body(req)
+    if (b.key && inflight.has(b.key)) { const r = await inflight.get(b.key); return r[0] === 200 ? [200, { ok: true, again: true }] : r }
+    const p = sendOnce(b)
+    if (b.key) inflight.set(b.key, p)
+    try { return await p } finally { if (b.key) inflight.delete(b.key) }
+  }
+  async function sendOnce({ key, id, text, mark, waited }) {
     if (!key || !id || !text) return [400, { error: 'key, id and text are needed' }]
     // A retry of the same reply is answered as sent; the same key with other text is refused, never sent.
     const was = state.sent[key]

@@ -408,3 +408,21 @@ test('health says whether the calendar (the meeting card) is connected, without 
   assert.equal(j.calendar, true)
   app2.server.close()
 })
+
+test('the same reply arriving twice at once is sent once', async () => {
+  const sent = []
+  const svc = { name: 'telegram', async poll() { return [] }, async send(m, text) { sent.push(text); await new Promise(r => setTimeout(r, 50)) }, async read() {} }
+  const { createApp } = await import('../server/app.mjs')
+  const { mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os'); const { join } = await import('node:path')
+  const app = createApp({ connectors: [svc], ai: { ready: () => false, draft: async () => ({ text: 'x', by: 'default' }), translate: async () => undefined }, stt: { ready: async () => false }, dataDir: mkdtempSync(join(tmpdir(), 'gloz-')) })
+  await new Promise(r => app.server.listen(0, r))
+  const base = `http://127.0.0.1:${app.server.address().port}`
+  const post = async (p, b, token) => (await fetch(base + p, { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(b) })).json()
+  const { token } = await post('/pair', { code: app.pairCode() })
+  svc.poll = async () => { svc.poll = async () => []; return [{ id: 'telegram:1:1', source: 'telegram', chat: 'c', from: 'Sam', text: 'coming?', at: Date.now(), ref: { chat: 1, mid: 1 } }] }
+  await app.pollOnce()
+  const [a, b] = await Promise.all([post('/send', { key: 'k1', id: 'telegram:1:1', text: 'On my way.' }, token), post('/send', { key: 'k1', id: 'telegram:1:1', text: 'On my way.' }, token)])
+  app.server.close()
+  assert.deepEqual(sent, ['On my way.'])
+  assert.ok(a.ok && b.ok)
+})

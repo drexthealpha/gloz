@@ -62,7 +62,15 @@ export class Outbox {
   // Try every reply that is due. Returns how many were confirmed.
   confirmed: Pending[] = []   // replies the last flush confirmed
 
-  async flush(): Promise<number> {
+  // One flush at a time: a second call while one runs waits for it, so a reply is never sent twice at once.
+  private running: Promise<number> | null = null
+  flush(): Promise<number> {
+    if (this.running) return this.running
+    this.running = this.flushOnce().finally(() => { this.running = null })
+    return this.running
+  }
+
+  private async flushOnce(): Promise<number> {
     let done = 0
     this.confirmed = []
     for (const p of [...this.items]) {
