@@ -254,10 +254,11 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
     }))
     const out = []
     for (let i = 0; i < ready.length; i++) {
+      // A long message (over 280 characters) starts with one line of what it wants; a short one is shown as written.
       const m = msgs.get(ready[i].id), d = drafts[i] || (m.meeting ? { ...m.pre, score: 5 } : undefined)
       // The meaning comes from the same call; a separate translation only when that call gave none.
       const translated = tr ? (d?.meaning ?? await cached(`${m.id}|${lang}`, () => ai.translate(m.text, lang))) : undefined
-      out.push({ id: m.id, source: m.source, chat: m.chat, from: m.from, text: m.text, at: m.at, translated, brief: d?.line, score: d?.score, draft: d })
+      out.push({ id: m.id, source: m.source, chat: m.chat, from: m.from, text: m.text, at: m.at, translated, brief: [...m.text].length > 280 ? d?.line : undefined, score: d?.score, draft: d })
     }
     // Most pressing first, then newest.
     for (const m of out) if (arrivedAt.has(m.id)) { keep(book.shown, now() - arrivedAt.get(m.id)); arrivedAt.delete(m.id) }

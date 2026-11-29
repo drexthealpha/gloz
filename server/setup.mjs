@@ -1,5 +1,5 @@
 // Setup, in the phone's own browser (Google sign-in does not work inside the glasses WebView): connect each
-// source here, then type the pairing code on the glasses. Three steps, no desktop app.
+// source here, then type the pairing code into Gloz's phone screen. Three steps, no desktop app.
 //   GET  /setup                         the page (no secrets in it)
 //   POST /setup/status                  what is connected, the links to connect the rest, the pairing code
 //   POST /setup/telegram/start {phone}  Telegram sends a code to the wearer's Telegram
@@ -200,7 +200,7 @@ const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta n
 h1{font-size:1.5rem}section{border:1px solid #8885;border-radius:12px;padding:12px 16px;margin:12px 0}input,button,a.b{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #888;margin:4px 0}button,a.b{background:#1f6f3a;color:#fff;border-color:#1f6f3a;text-decoration:none;display:inline-block}
 [hidden]{display:none!important}#qrbox{background:#fff;padding:16px;display:inline-block;line-height:0;max-width:100%;box-sizing:border-box}#qrbox img,#qrbox canvas{max-width:100%;height:auto}.ok{color:#1f8f4a;font-weight:600}.err{color:#c33}label{display:block}code{font-size:1.6rem;letter-spacing:.15em}</style></head><body>
 <h1>Set up Gloz</h1>
-<p>Open this page in your phone's own browser. 1: type the setup code your Gloz server shows when it starts. 2: connect each service. 3: type the pairing code on the glasses.</p>
+<p>Open this page in your phone's own browser. 1: type the setup code your Gloz server shows when it starts. 2: connect each service. 3: type the pairing code into Gloz's phone screen in the Even app.</p>
 <form id="login"><label>Setup code <input id="sc" autocomplete="off" required></label><button>Continue</button><p id="lerr" class="err"></p></form>
 <div id="steps" hidden>
 <section><h2>Telegram</h2><p id="tgs"></p><div id="tgq"><button type="button" id="tgqb">Sign in with a QR code</button><p class="sub">On your phone, in Telegram: Settings, Devices, Link Desktop Device, then scan this. No code needed.</p><div id="qrbox"></div><p><a id="qrlink" hidden>Or tap here on the phone that has Telegram</a></p><label id="qpwl" hidden>Two-step password <input id="qpw" type="password"> <button type="button" id="qpwb">Send</button></label></div><p>Or with a code:</p><form id="tg1"><label>Phone number, with country code <input id="phone" inputmode="tel" placeholder="+44 7700 900123"></label><button>Send me a code</button></form>
@@ -209,7 +209,7 @@ h1{font-size:1.5rem}section{border:1px solid #8885;border-radius:12px;padding:12
 <section><h2>Discord</h2><p id="dis"></p><a class="b" id="dia" target="_blank" rel="noopener">Add the Gloz bot to a server</a></section>
 <section><h2>Google Calendar</h2><p id="gos"></p><a class="b" id="goa">Sign in with Google</a></section>
 <section><h2>Chats to read</h2><p>Only the channels you tick reach the glasses.</p><div id="chs"></div><button id="chsave">Save</button><p id="chok" class="ok"></p></section>
-<section><h2>Last step</h2><p>On the glasses, type this pairing code:</p><p><code id="pc"></code></p></section>
+<section><h2>Last step</h2><p>Type this pairing code into Gloz's phone screen in the Even app:</p><p><code id="pc"></code></p></section>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>

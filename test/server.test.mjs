@@ -303,10 +303,14 @@ test('each message gets one model call on arrival; the inbox puts the most press
   const r = (await call('/inbox?after=0&lang=en', null, token)).json
   assert.deepEqual(r.msgs.map(m => m.text), ['urgent: sign the contract today', 'lunch on friday?'])
   assert.equal(r.msgs[0].draft.text, 're: urgent: sign the contract today')
-  assert.equal(r.msgs[0].brief, 'urgent: si')
+  assert.equal(r.msgs[0].brief, undefined)   // short: shown as written, no summary line
   assert.equal(calls, 2)
   assert.equal((await call('/draft', { id: r.msgs[0].id, lang: 'en' }, token)).json.text, 're: urgent: sign the contract today')
   assert.equal(calls, 2)
+  svc.push(msg(3, 'urgent: ' + 'please read the whole contract before the call. '.repeat(7)))
+  await app.pollOnce()
+  const long = (await call('/inbox?after=0&lang=en', null, token)).json.msgs.find(m => m.text.length > 280)
+  assert.equal(long.brief, 'urgent: pl')   // long: one line of what it wants comes first
   app.server.close()
 })
 

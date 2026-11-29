@@ -21,7 +21,7 @@
  },
  {
   "id": "s3",
-  "source": "gmail",
+  "source": "slack",
   "chat": "Contract draft",
   "from": "Priya",
   "lang": "hi",
@@ -71,7 +71,7 @@
  },
  {
   "id": "s8",
-  "source": "gmail",
+  "source": "telegram",
   "chat": "Shanghai visit",
   "from": "Wei",
   "lang": "zh",
