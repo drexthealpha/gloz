@@ -27,6 +27,24 @@ function backend() {
   return spawn(process.execPath, [...(LIVE ? ['--env-file-if-exists=.env'] : []), 'server/index.mjs'], { cwd: ROOT, env, stdio: 'ignore' })
 }
 
+// On Windows the frames are the simulator's own window (title bar, glasses display, its Up/Down/Click buttons),
+// captured even when other windows cover it; elsewhere, the glasses display from the automation API.
+const WIN = process.platform === 'win32' && process.env.GLOZ_WINDOW !== '0'
+let winshot = null, winq = []
+function startWinshot() {
+  winshot = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(ROOT, 'scripts', 'winshot.ps1'), '-title', 'Glasses Display'], { stdio: ['pipe', 'pipe', 'ignore'] })
+  let buf = ''
+  winshot.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); winq.shift()?.(line) } })
+}
+async function shot() {
+  if (WIN && winshot) {
+    const tmp = join(OUT, 'win.png')
+    const ok = await new Promise(r => { winq.push(r); winshot.stdin.write(tmp + '\n') })
+    if (ok === 'ok') return readFileSync(tmp)
+  }
+  return Buffer.from(await (await fetch(`${SIM}/api/screenshot/glasses`)).arrayBuffer())
+}
+
 const scenes = []
 let heard = null   // the voice scene's own sound: { wav, at, proc }
 async function scene(caption, ms, during) {
@@ -39,7 +57,7 @@ async function scene(caption, ms, during) {
   let prev = null, shown = null
   const grab = (async () => {
     while (live) {
-      const buf = Buffer.from(await (await fetch(`${SIM}/api/screenshot/glasses`)).arrayBuffer())
+      const buf = await shot()
       if (prev && buf.equals(prev)) shown = buf
       prev = buf
       if (shown) writeFileSync(join(dir, `${String(k++).padStart(4, '0')}.png`), shown)
@@ -61,6 +79,7 @@ const sim = startSim(`http://localhost:5173/?backend=http://127.0.0.1:8787&code=
 try {
   await waitUp(`${SIM}/api/ping`)
   await waitLog('[gloz] ready', 60000)
+  if (WIN) startWinshot()
   await sleep(2500)
   if (LIVE) {
     // Nothing is filmed unless the glasses really paired with this server.
@@ -133,7 +152,7 @@ try {
   await scene('Double tap: home.', 3500, () => input('double_click'))
   await scene('Double tap at home: Gloz closes.', 3500, () => input('double_click'))
   }
-} finally { kill(sim); kill(vite); kill(be) }
+} finally { kill(sim); kill(vite); kill(be); winshot?.stdin.end() }
 
 // Join: each scene's frames over black, scaled 2x, with its caption under the glasses.
 const parts = []
@@ -154,7 +173,7 @@ for (const [i, s] of scenes.entries()) {
   writeFileSync(txt, s.caption)
   const mp4 = join(OUT, `p${i}.mp4`)
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '5', '-i', join(s.dir, '%04d.png'), '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=25',
-    '-filter_complex', `[0]scale=1152:576:flags=neighbor[g];[1][g]overlay=64:40:shortest=1,drawtext=fontfile='${FONT}':textfile='${esc(txt)}':fontcolor=white:fontsize=30:x=(w-text_w)/2:y=650,format=yuv420p`,
+    '-filter_complex', `[0]scale=-2:576:flags=${WIN ? 'bicubic' : 'neighbor'}[g];[1][g]overlay=(W-w)/2:40:shortest=1,drawtext=fontfile='${FONT}':textfile='${esc(txt)}':fontcolor=white:fontsize=30:x=(w-text_w)/2:y=650,format=yuv420p`,
     '-r', '25', mp4])
   // The voice scene carries the microphone's sound, placed where it was said.
   if (heard && s.t0 <= heard.at && (scenes[i + 1]?.t0 ?? Infinity) > heard.at) {
@@ -179,6 +198,14 @@ for (const [i, s] of scenes.entries()) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=25', '-t', '8',
     '-vf', `drawtext=fontfile='${FONT}':textfile='${esc(txt)}':fontcolor=0x3dff7a:fontsize=32:line_spacing=18:x=80:y=200,format=yuv420p`, mp4])
   parts.push(mp4)
+}
+// Every part carries a sound track (silence where nothing was said), so the spoken reply's sound joins the rest.
+for (const [k, p] of parts.entries()) {
+  const has = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', p]).toString().trim()
+  if (has) continue
+  const s = p.replace(/\.mp4$/, 's.mp4')
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', p, '-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-shortest', s])
+  parts[k] = s
 }
 const list = join(OUT, 'list.txt')
 writeFileSync(list, parts.map(p => `file '${p.replace(/\\/g, '/')}'`).join('\n'))
