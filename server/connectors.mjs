@@ -15,6 +15,12 @@ export function miniAppUrl(base) {
   try { const u = new URL('/setup', String(base || '')); return u.protocol === 'https:' ? u.href : null } catch { return null }
 }
 
+// A mail nobody reads replies to (a no-reply address, or one a machine sent: Auto-Submitted, RFC 3834) is shown with
+// no reply drafted: a tap just marks it done.
+export function noReplyMail(to, autoSubmitted) {
+  return /(^|[<\s"._-])(no-?reply|do-?not-?reply|mailer-daemon)[^@]*@/i.test(String(to || '')) || (!!autoSubmitted && !/^no$/i.test(String(autoSubmitted).trim()))
+}
+
 // --- Telegram (Bot API) -------------------------------------------------------
 // The bot sees direct messages to it and messages in groups it is in.
 // TELEGRAM_CHATS limits it to the chats the wearer picked (chat ids).
@@ -254,7 +260,8 @@ export function gmail() {
         const p = m.payload
         // Only the new part of the mail: stop at the quoted earlier mail.
         const text = body(p).split(/\r?\n(?:On .+wrote:|>)/)[0].trim().slice(0, 1500) || m.snippet
-        out.push({ id: `gmail:${mid}`, source: 'gmail', chat: hdr(p, 'subject') || '(no subject)', from: hdr(p, 'from').replace(/<.*>/, '').replace(/"/g, '').trim(), text, at: Number(m.internalDate), ref: { mid, thread: m.threadId, msgid: hdr(p, 'message-id'), to: hdr(p, 'reply-to') || hdr(p, 'from'), subject: hdr(p, 'subject') } })
+        const to = hdr(p, 'reply-to') || hdr(p, 'from')
+        out.push({ id: `gmail:${mid}`, source: 'gmail', chat: hdr(p, 'subject') || '(no subject)', from: hdr(p, 'from').replace(/<.*>/, '').replace(/"/g, '').trim(), text, at: Number(m.internalDate), ref: { mid, thread: m.threadId, msgid: hdr(p, 'message-id'), to, subject: hdr(p, 'subject') }, ...(noReplyMail(to, hdr(p, 'auto-submitted')) ? { noReply: true } : {}) })
       }
       return out
     },
