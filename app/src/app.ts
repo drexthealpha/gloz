@@ -201,7 +201,13 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
           const all = new Uint8Array(pcm.reduce((n, c) => n + c.length, 0))
           let o = 0
           for (const c of pcm) { all.set(c, o); o += c.length }
-          try { dispatch({ t: 'heard', text: (await hearing(api.stt(all, settings.myLang), Boolean((api as { typed?: boolean }).typed) && !s.auto, { text: '' }, s.auto && (api as { typed?: boolean }).typed ? 15000 : undefined)).text }) } catch (e) { dispatch({ t: 'heard', text: '' }); if (/stt 503/.test(String(e))) dispatch({ t: 'note', text: 'No speech engine on the server', ms: 3500 }) }
+          try {
+            const typed = Boolean((api as { typed?: boolean }).typed)
+            const said = (await hearing(api.stt(all, settings.myLang), typed && !s.auto, { text: '' }, s.auto && typed ? 15000 : undefined)).text
+            // Words typed in the demo's box are meant, never talk from the room: they act as a held reply would.
+            if (typed && said.trim()) s = { ...s, auto: undefined }
+            dispatch({ t: 'heard', text: said })
+          } catch (e) { dispatch({ t: 'heard', text: '' }); if (/stt 503/.test(String(e))) dispatch({ t: 'note', text: 'No speech engine on the server', ms: 3500 }) }
         }
         return
       case 'refresh': { const n = await poll(); const w = words(settings.myLang); dispatch({ t: 'note', text: n < 0 ? w.laterOnline : n ? w.someNew(n) : w.nothingNew }); return }
