@@ -10,6 +10,11 @@ async function getJSON(url, opts = {}) {
   return r.json()
 }
 
+// The Mini App's address: the setup page of this server, when its public address is https; else null.
+export function miniAppUrl(base) {
+  try { const u = new URL('/setup', String(base || '')); return u.protocol === 'https:' ? u.href : null } catch { return null }
+}
+
 // --- Telegram (Bot API) -------------------------------------------------------
 // The bot sees direct messages to it and messages in groups it is in.
 // TELEGRAM_CHATS limits it to the chats the wearer picked (chat ids).
@@ -19,8 +24,18 @@ export function telegram() {
   const api = m => `https://api.telegram.org/bot${token}/${m}`
   const chats = list(env.GLOZ_TELEGRAM_CHATS)
   let offset = 0
+  // A Mini App: the bot's menu button opens Gloz's setup page inside Telegram (connect services, pick chats).
+  // Telegram opens only https pages, so it is set only when GLOZ_PUBLIC_URL is https. Once per start.
+  let menuSet = false
+  async function menu() {
+    menuSet = true
+    const url = miniAppUrl(env.GLOZ_PUBLIC_URL)
+    if (!url) return
+    try { await getJSON(api('setChatMenuButton'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ menu_button: { type: 'web_app', text: 'Gloz', web_app: { url } } }) }) } catch {}
+  }
   // wait: seconds Telegram holds the request open until a message comes (long polling), 0 to return at once.
   async function updates(wait) {
+      if (!menuSet) await menu()
       const j = await getJSON(api(`getUpdates?timeout=${wait}&offset=${offset}&allowed_updates=["message"]`))
       const out = []
       for (const u of j.result) {
