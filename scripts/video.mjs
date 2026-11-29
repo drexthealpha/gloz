@@ -107,10 +107,9 @@ try {
     })
     // --voice: only the voice scene, on one real message, to splice into a take already recorded.
     if (process.argv.includes('--voice')) { await nextMessage('post one Discord message (any text)'); await voice() } else if (process.argv.includes('--meeting')) {
-      // The meeting card: a real Google Calendar event about 10 minutes away, with a guest who has written to the
-      // wearer; the card comes first, and one tap sends "On my way." in the chat where that person last wrote.
-      await nextMessage('the guest of the coming meeting sends one message (so Gloz knows their chat); the card follows within 10 minutes of the meeting')
-      await scene('A message from someone you meet soon.', 4000, () => input('down'))
+      // The meeting card: a real Google Calendar event about 10 minutes away, naming someone who has written to the
+      // wearer (a guest, or "with <name>" in the title); the chat where they last wrote is read again from the service,
+      // and one tap sends "On my way." there.
       await nextMessage('wait: the meeting card comes 10 minutes before the event (checked once a minute)')
       await scene('Ten minutes before your next meeting: who, when, a short brief, and "On my way." ready.', 7000)
       await scene('Tap: sent in the chat where that person last wrote.', 6000, () => input('click'))
