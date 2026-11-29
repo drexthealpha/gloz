@@ -28,10 +28,12 @@ function backend() {
 }
 
 const scenes = []
+let heard = null   // the voice scene's own sound: { wav, at, proc }
 async function scene(caption, ms, during) {
   const dir = join(OUT, `s${String(scenes.length).padStart(2, '0')}`)
   mkdirSync(dir)
   let k = 0, live = true
+  const t0 = Date.now()
   // A frame goes in only when two captures in a row match, so a screen caught half-drawn (the glasses repaint in
   // tiles) is never shown; until then the last whole frame is repeated, keeping the scene's timing.
   let prev = null, shown = null
@@ -48,7 +50,7 @@ async function scene(caption, ms, during) {
   await sleep(ms)
   live = false
   await grab
-  scenes.push({ dir, caption, frames: k })
+  scenes.push({ dir, caption, frames: k, t0 })
 }
 
 let be = backend()
@@ -79,8 +81,10 @@ try {
     }
     // Voice: the wearer holds, says a few words into the microphone (the simulator listens on this computer's own),
     // lets go, and Claude writes a new reply from them; it still waits for the tap.
+    // The wearer's own voice is recorded from the same microphone and is the scene's sound (Windows: GLOZ_MIC names it).
     const voice = () => scene('Hold and say a few words: Claude writes a new reply from them. It still waits for your tap.', 8000, async () => {
-      await input('long_press'); ask('SPEAK NOW into the microphone, for example: "say yes, three pm"'); await sleep(12000); await input('long_press_release')
+      if (process.platform === 'win32') { const wav = join(OUT, 'voice.wav'); heard = { wav, at: Date.now(), proc: spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'dshow', '-i', `audio=${process.env.GLOZ_MIC || 'Microphone Array (Realtek(R) Audio)'}`, '-t', '15', '-ac', '1', '-ar', '48000', wav], { stdio: 'ignore' }) } }
+      await input('long_press'); ask('SPEAK NOW into the microphone, for example: "Yes, three PM works for me."'); await sleep(12000); await input('long_press_release')
     })
     // --voice: only the voice scene, on one real message, to splice into a take already recorded.
     if (process.argv.includes('--voice')) { await nextMessage('post one Discord message (any text)'); await voice() } else if (process.argv.includes('--meeting')) {
@@ -152,6 +156,14 @@ for (const [i, s] of scenes.entries()) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '5', '-i', join(s.dir, '%04d.png'), '-f', 'lavfi', '-i', 'color=c=black:s=1280x720:r=25',
     '-filter_complex', `[0]scale=1152:576:flags=neighbor[g];[1][g]overlay=64:40:shortest=1,drawtext=fontfile='${FONT}':textfile='${esc(txt)}':fontcolor=white:fontsize=30:x=(w-text_w)/2:y=650,format=yuv420p`,
     '-r', '25', mp4])
+  // The voice scene carries the microphone's sound, placed where it was said.
+  if (heard && s.t0 <= heard.at && (scenes[i + 1]?.t0 ?? Infinity) > heard.at) {
+    await new Promise(r => heard.proc.exitCode !== null ? r() : heard.proc.on('exit', r))
+    const withSound = join(OUT, `p${i}a.mp4`)
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp4, '-i', heard.wav, '-filter_complex', `[1]adelay=${heard.at - s.t0}:all=1,apad[a]`, '-map', '0:v', '-map', '[a]', '-c:v', 'copy', '-c:a', 'aac', '-shortest', withSound])
+    parts.push(withSound)
+    continue
+  }
   parts.push(mp4)
 }
 // Closing: the measured results, from eval/results.

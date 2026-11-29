@@ -118,13 +118,15 @@ async function liveDraft(from: string, chat: string, text: string, ask = '') {
   if (!r.ok) throw new Error(`HTTP ${r.status}`)
   const j = await r.json()
   if (j.by !== 'ai') throw new Error('no AI on the server')
-  keyNote('Each message arrives with a reply Claude drafted ahead of time; what you say becomes a reply live, by Claude on the Gloz server. No key is in this page.')
+  keyNote('Each message arrives with a reply Claude drafted ahead of time (a meeting gets "On my way."); what you say becomes a reply live, by Claude on the Gloz server. No key is in this page.')
   return { text: String(j.text), gloss: j.gloss, lang: j.lang, by: 'ai' as const, ...(Array.isArray(j.alts) && !ask ? { alts: j.alts } : {}) }
 }
 
 // The reply each sample message arrives with: written by Claude ahead of time under Gloz's own draft rules
 // (scripts/demo-drafts.mjs), or the holding reply. What the visitor says is turned into a reply live (liveDraft).
 function preDraft(m: any): Draft & { lang?: string } {
+  // The meeting card: "On my way." is Gloz's own fixed reply, not an AI draft.
+  if (m.meeting) return { text: m.draft, lang: 'en', by: 'default' as const }
   return m.draft ? { text: m.draft, gloss: m.gloss, lang: m.draftLang ?? guessLang(m.draft), by: 'ai' as const, alts: (demoAlts as Record<string, { text: string; gloss?: string }[]>)[m.id] } : { text: m.holding, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, lang: m.lang, by: 'default' as const }
 }
 

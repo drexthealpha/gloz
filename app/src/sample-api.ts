@@ -23,6 +23,7 @@ export class SampleApi implements Api {
   async draft(id: string, _lang: string, ask?: string): Promise<Draft> {
     const m = all.find(x => x.id === id)!
     if (ask) return { text: ask, by: 'default' }
+    if ((m as any).meeting) return { text: m.draft!, by: 'default' }
     return m.draft ? { text: m.draft, gloss: m.gloss, by: 'ai' } : { text: HOLDING_REPLIES[m.lang] ?? HOLDING_REPLIES.en, gloss: m.lang === 'en' ? undefined : HOLDING_REPLIES.en, by: 'default' }
   }
   async send() { return 'ok' as const }

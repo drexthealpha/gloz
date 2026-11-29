@@ -38,7 +38,7 @@ export function mountControls() {
         <Button id="mute" variant="outline" className={big}>Mute this chat</Button>
         <Button id="unmute" variant="outline" className={big} hidden>Unmute all chats</Button>
       </div>
-      <p id="keynote" aria-live="polite" className="m-0 mt-3 text-center text-base text-muted-foreground">Each message arrives with a reply Claude drafted ahead of time; what you say becomes a reply live, by Claude on the Gloz server. No key is in this page.</p>
+      <p id="keynote" aria-live="polite" className="m-0 mt-3 text-center text-base text-muted-foreground">Each message arrives with a reply Claude drafted ahead of time (a meeting gets "On my way."); what you say becomes a reply live, by Claude on the Gloz server. No key is in this page.</p>
     </>,
     document.getElementById('row-slot')!,
   )

@@ -10,6 +10,16 @@
   "gloss": "I'll check my schedule and confirm three o'clock tomorrow shortly."
  },
  {
+  "id": "s0",
+  "source": "slack",
+  "chat": "Design review",
+  "from": "Tom · Slack",
+  "lang": "en",
+  "meeting": true,
+  "text": "Design review, 15:00 · Q4 numbers",
+  "draft": "On my way."
+ },
+ {
   "id": "s2",
   "source": "slack",
   "chat": "#finance",

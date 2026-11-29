@@ -134,11 +134,17 @@ test('sample mode: each sample message gets the reply written for it ahead of ti
   const { token } = await (await fetch(base + '/pair', { method: 'POST', body: JSON.stringify({ code: app.pairCode() }) })).json()
   await app.pollOnce()
   const call = async (p, b) => (await fetch(base + p, { method: b ? 'POST' : 'GET', headers: { authorization: `Bearer ${token}` }, body: b && JSON.stringify(b) })).json()
-  const first = (await call('/inbox?after=0')).msgs[0]
+  const msgs = (await call('/inbox?after=0')).msgs
+  const meet = msgs.find(m => m.draft?.text === 'On my way.')
+  const first = msgs.find(m => m !== meet)
   const d = await call('/draft', { id: first.id, lang: 'en' })
   assert.equal(d.by, 'ai')
   assert.equal(d.alts.length, 3)
   assert.equal(d.text, d.alts[0].text)
+  // The meeting sample's reply is the fixed "On my way.", never labelled as AI.
+  const md = await call('/draft', { id: meet.id, lang: 'en' })
+  assert.equal(md.text, 'On my way.')
+  assert.notEqual(md.by, 'ai')
   app.server.close()
 })
 
