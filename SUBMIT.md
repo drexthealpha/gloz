@@ -29,7 +29,7 @@ The form opens after signing in to DoraHacks, so these follow the fields a DoraH
 
 **Track.** Main: 01 Messaging & News (Telegram, Slack, Discord). Second: 04 AI Assistants & Work (Google Calendar, for the meeting card, in the same flow). Also enters Best Telegram integration.
 
-**Links.** Repository: https://github.com/drexthealpha/gloz. Live demo: https://drexthealpha.github.io/gloz/. Demo video: [app/demo-public/gloz-demo.mp4](app/demo-public/gloz-demo.mp4). Packaged build: [the latest gloz.ehpk](https://github.com/drexthealpha/gloz/releases/latest/download/gloz.ehpk).
+**Links.** Repository: https://github.com/drexthealpha/gloz. Live demo: https://drexthealpha.github.io/gloz/. Demo video: https://drexthealpha.github.io/gloz/gloz-demo.mp4. Packaged build: [the latest gloz.ehpk](https://github.com/drexthealpha/gloz/releases/latest/download/gloz.ehpk).
 
 ## Feature requests (things the APIs we used were missing)
 
