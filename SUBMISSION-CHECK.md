@@ -7,7 +7,7 @@ Every requirement and rule on https://dorahacks.io/hackathon/even-realities/deta
 | The page says | Proof |
 |---|---|
 | "A public GitHub/GitLab repository with a README that explains setup" | https://github.com/drexthealpha/gloz (public). README "Setup": 5 steps, checked by `npm run check:setup` in [scripts/check-setup.mjs](scripts/check-setup.mjs). |
-| "A demo video of up to 3 minutes, running in the simulator or on G2" | https://drexthealpha.github.io/gloz/gloz-demo.mp4: <!-- gen:video -->75 s<!-- /gen -->, recorded in the Even Hub simulator by [scripts/video.mjs](scripts/video.mjs) driving the real app and backend. |
+| "A demo video of up to 3 minutes, running in the simulator or on G2" | https://drexthealpha.github.io/gloz/gloz-demo.mp4: <!-- gen:video -->88 s<!-- /gen -->, recorded in the Even Hub simulator by [scripts/video.mjs](scripts/video.mjs) driving the real app and backend. |
 | "A short description: the problem, who it is for, how it works, and the track" | See "Short description" below. |
 | "Optional: feature requests, up to 5 things the APIs you used were missing" | README, "Feature requests: five things the APIs we used were missing": 5 requests to Telegram, Slack and Discord. |
 | "Optional: a packaged .ehpk build" | https://github.com/drexthealpha/gloz/releases/latest/download/gloz.ehpk ; also built by CI on every push and by `cd app && npm run pack`. |
@@ -63,7 +63,7 @@ README, "For judges: where to look", has one row for each: Usefulness on G2, Rea
 
 ## Video
 
-https://drexthealpha.github.io/gloz/gloz-demo.mp4 (<!-- gen:video -->75 s<!-- /gen -->). Scenes: the same Thai message as plain G2 text and as Gloz; then real messages, no sample data: a Telegram message arriving with its reply drafted by Claude, another of three drafts, a tap that sends it in the same chat; a Slack message drafted in its own language and sent; a Discord message skipped; a reply sent by voice (the microphone's sound, the simulator's own window); a reply saved through a dropped link and sent by itself when it returns; closing with a double tap; the measured results.
+https://drexthealpha.github.io/gloz/gloz-demo.mp4 (<!-- gen:video -->88 s<!-- /gen -->). Scenes: the same Thai message as plain G2 text and as Gloz; then real messages, no sample data: a Telegram message arriving with its reply drafted by Claude, another of three drafts, a tap that sends it in the same chat; a Slack message drafted in its own language and sent; a Discord message skipped; a reply sent by voice (the microphone's sound, the simulator's own window); a reply saved through a dropped link and sent by itself when it returns; the meeting card from a real Google Calendar event, "On my way." sent with one tap in the chat where that person last wrote; closing with a double tap; the measured results.
 
 ## Checked
 
