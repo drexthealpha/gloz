@@ -1,7 +1,8 @@
 {
- "at": "2026-11-27",
- "downloads": 234,
+ "at": "2026-11-29",
+ "downloads": 244,
  "since": "2026-11-27",
- "downloadsSince": 0,
- "why": "Until 27 Nov 2026 the hourly demo check and the private checks downloaded gloz.ehpk each run; from then on they read it from the API, so downloads after this count are not ours."
+ "downloadsSince": 10,
+ "why": "Until 27 Nov 2026 the hourly demo check and the private checks downloaded gloz.ehpk each run; from then on they read it from the API, so downloads after this count are not ours.",
+ "note": "A download is not a user: anyone can download the package, automated review runs included. Replies sent, counted on a server, are the measure of use."
 }
