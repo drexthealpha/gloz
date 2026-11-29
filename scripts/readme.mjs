@@ -25,7 +25,7 @@ if (h) {
   const five = ['Arabic', 'Persian', 'Hindi', 'Thai', 'Hebrew']
   const g = five.reduce((n, k) => n + h.by[k].glozA, 0)
   const p = five.reduce((n, k) => n + h.by[k].plainA, 0)
-  blocks.first = `**Gloz lets the executive whose work runs in Telegram, Slack or Discord chats read and answer every message on Even G2 without the phone, the one that matters first, in their language, at their size.** In the Even Hub simulator, plain G2 text showed ${p} of 100 held-out messages in Arabic, Persian, Hindi, Thai and Hebrew; Gloz showed ${g}. In ${h.wins} of 10 scripts Gloz can be read with weaker eyesight than plain G2 text, and${t ? ` cut the modelled median time from message seen to reply sent (published operator times, not timed people) from ${t.plainMedian.toFixed(1)} s to ${t.glozMedian.toFixed(1)} s` : ''}.`
+  blocks.first = `**Gloz lets the executive whose work runs in Telegram, Slack or Discord chats read and answer every message in the chats they pick on Even G2 without the phone, the one that matters first, in their language, at their size.** In the Even Hub simulator, plain G2 text showed ${p} of 100 held-out messages in Arabic, Persian, Hindi, Thai and Hebrew; Gloz showed ${g}. In ${h.wins} of 10 scripts Gloz can be read with weaker eyesight than plain G2 text, and${t ? ` cut the modelled median time from message seen to reply sent (published operator times, not timed people) from ${t.plainMedian.toFixed(1)} s to ${t.glozMedian.toFixed(1)} s` : ''}.`
   blocks.heldout = read('heldout.md').trim()
 }
 if (t) blocks.time = read('time.md').trim()
