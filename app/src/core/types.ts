@@ -44,6 +44,7 @@ export interface Settings {
   roomLang?: string     // Listen to the room: the language spoken there; empty finds it
   quiet?: string        // quiet hours, "22-7": new messages wait until the end hour; empty is off
   mark?: boolean        // sign each reply "via Gloz" (off unless the wearer turns it on)
+  handsFree?: boolean   // after each new reply, listen 4 s for a word: no touch at all (off unless turned on)
 }
 
 export const DEFAULT_SETTINGS: Settings = { size: 3, low: false, translate: false, myLang: 'en', autoPace: true }

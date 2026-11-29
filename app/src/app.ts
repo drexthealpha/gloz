@@ -3,7 +3,7 @@ import { loud } from './core/loud.ts'
 import { doubleTap } from './core/back.ts'
 import { shows } from './core/chats.ts'
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
-import { start, step, card, isDraft, type State, type Event, type Effect } from './core/flow.ts'
+import { start, step, card, isDraft, autoListenFor, type State, type Event, type Effect } from './core/flow.ts'
 import { Outbox, type Store } from './core/outbox.ts'
 import { tapTooSoon, hearing } from './core/guard.ts'
 import { quietUntil, quietNote } from './core/quiet.ts'
@@ -138,7 +138,18 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
     store.set('gloz.skipped', JSON.stringify(s.skippedMsgs ?? []))
     render()
     for (const f of r.fx) run(f)
+    // Hands-free: a new reply on the lens opens the microphone for 4 s, once; it shows "Listening…" while it does.
+    const due = api ? autoListenFor(s, Boolean(settings.handsFree), autoDone) : null
+    if (due) {
+      autoDone = due
+      setTimeout(() => {
+        if (autoListenFor(s, Boolean(settings.handsFree), '') !== due) return
+        dispatch({ t: 'hold', auto: true })
+        setTimeout(() => { if (s.view === 'listen' && s.auto) dispatch({ t: 'release' }) }, 4000)
+      }, 800)
+    }
   }
+  let autoDone = ''
 
   async function run(f: Effect) {
     switch (f.e) {
@@ -278,6 +289,7 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
     if (id === 6) { const n = await poll(); note = n < 0 ? w.noSignal : n ? w.someNew(n) : w.nothingNew }
     if (id === 8 && !muted.size) note = w.nothingMuted
     else if (id === 8) { const who = [...new Set((s.mutedMsgs ?? []).map(x => x.from))].join(', '); note = who ? w.unmutedWho(who) : w.unmuted; muted.clear(); store.set('gloz.muted', '[]'); after = 0; dispatch({ t: 'unmute' }); poll(); rootMenu() }
+    if (id === 9) { settings.handsFree = !settings.handsFree; autoDone = ''; note = settings.handsFree ? 'Hands-free on: say send, next, skip' : 'Hands-free off' }
     if (id === 10) { closeApp(); return }
     if (id === 7) { if (r.on) note = r.lines.length ? w.roomStop : w.roomStopEmpty; roomNote = ''; quiet = false; silentPieces = 0; roomDo({ t: r.on ? 'stop' : 'start' }); rootMenu() }
     menuNote = note

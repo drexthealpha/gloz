@@ -25,10 +25,11 @@ export interface State {
   note?: string                     // a short word in place of the hint for a moment ("Checked ✓")
   sendResult?: 'sent' | 'saved'    // what the outbox said about the last send
   hearing?: boolean                 // speech is being turned into words
+  auto?: boolean                    // hands-free: Gloz opened the microphone itself, after a new reply
 }
 
 export type Event =
-  | { t: 'tap' } | { t: 'next' } | { t: 'prev' } | { t: 'alt' } | { t: 'hold' } | { t: 'release' }
+  | { t: 'tap' } | { t: 'next' } | { t: 'prev' } | { t: 'alt' } | { t: 'hold'; auto?: boolean } | { t: 'release' }
   | { t: 'inbox'; msgs: Msg[] }
   | { t: 'draft'; id: string; draft: Draft | null }
   | { t: 'heard'; text: string }
@@ -106,6 +107,13 @@ function send(s: State, fx: Effect[]): State {
   if (!msg || !d || typeof d === 'string') return s
   fx.push({ e: 'send', msg, text: d.text })
   return { ...s, view: 'sent', sendResult: undefined }
+}
+
+// Hands-free (opt-in): Gloz opens the microphone by itself once for each new reply on the lens, so "send", "next",
+// "skip" or "say ..." act with no touch. Returns the message to listen for, or null.
+export function autoListenFor(s: State, on: boolean, done: string): string | null {
+  const m = current(s)
+  return on && s.view === 'draft' && m && !m.noReply && m.id !== done ? m.id : null
 }
 
 export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
@@ -189,7 +197,7 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (s.view === 'sent' && !s.sendResult) { fx.push({ e: 'pause', msg }, { e: 'mic', on: true }); return { s: { ...s, view: 'listen', heard: undefined, heldFrom: 'sent' }, fx } }
       if (s.view === 'sent' || s.view === 'skipped') return { s, fx }
       fx.push({ e: 'mic', on: true })
-      return { s: { ...s, view: 'listen', heard: undefined, heldFrom: s.view === 'draft' ? 'draft' : 'message' }, fx }
+      return { s: { ...s, view: 'listen', heard: undefined, heldFrom: s.view === 'draft' ? 'draft' : 'message', auto: ev.auto || undefined }, fx }
     case 'release':
       if (s.view !== 'listen') return { s, fx }
       fx.push({ e: 'mic', on: false })
@@ -214,6 +222,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (w === 'send') return { s: send({ ...s, view: 'draft' }, fx), fx }
       if (w === 'skip') return { s: advance({ ...s, view: 'skipped' }, fx), fx }   // same as a swipe: still unread at the source
       if (w === 'back') return { s: { ...s, view: 'message' }, fx }
+      // Hands-free and nothing said: back to the reply quietly, no "didn't catch that".
+      if (!ev.text.trim() && s.auto) return { s: { ...s, auto: undefined, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
       if (!ev.text.trim()) {
         fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notHeard' } })
         return { s: { ...s, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message', note: '\u0000notHeard' }, fx }

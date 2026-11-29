@@ -100,3 +100,26 @@ test('outbox: a paused reply is not sent while the wearer speaks; resumed, it go
   await box.flush()
   assert.deepEqual(sent, ['Yes'])
 })
+
+test('hands-free (opt-in): a new reply opens the microphone once, by itself; "send" then sends with no touch at all', async () => {
+  const { autoListenFor } = await import('../app/src/core/flow.ts')
+  const s = onReply()
+  assert.equal(autoListenFor(s, false, ''), null)
+  assert.equal(autoListenFor(s, true, ''), 'a')
+  assert.equal(autoListenFor(s, true, 'a'), null)
+  const r = run(s, { t: 'hold', auto: true }, { t: 'release' }, { t: 'heard', text: 'Send' })
+  assert.deepEqual(r.fx.filter(f => f.e === 'send').map(f => f.text), ['Yes, 3 works.'])
+  // Nothing said: quietly back to the reply, no "didn't catch that".
+  const q = run(s, { t: 'hold', auto: true }, { t: 'release' }, { t: 'heard', text: '' })
+  assert.equal(q.s.view, 'draft')
+  assert.equal(q.s.note, undefined)
+  // A card to read only (the digest) never opens the microphone.
+  const d = run(start(true), { t: 'inbox', msgs: [{ ...m('d'), noReply: true }] }).s
+  assert.equal(autoListenFor(d, true, ''), null)
+})
+
+test('the glasses menu offers Hands-free on/off', async () => {
+  const { menuItems } = await import('../app/src/core/menu.ts')
+  assert.ok(menuItems('en').some(x => x.itemName === 'Hands-free on/off' && x.itemID === 9))
+  assert.ok(menuItems('ar').some(x => x.itemID === 9))
+})
