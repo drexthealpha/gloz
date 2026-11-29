@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env server/index.mjs",
-    "test": "node --test \"test/*.test.*\"",
+    "test": "node --test --test-timeout=60000 \"test/*.test.*\"",
     "test:coverage": "node --test --experimental-test-coverage \"test/*.test.*\"",
     "eval": "node eval/run.mjs heldout",
     "eval:time": "node eval/time.mjs",
