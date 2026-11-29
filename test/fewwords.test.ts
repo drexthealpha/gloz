@@ -49,3 +49,7 @@ test('every screen of a walk through the inbox shows at most 12 words a line, ap
   for (const ev of evs) { s = step(s, ev).s; look() }
   assert.ok(seen.includes('draft head') && seen.includes('draft text') && seen.includes('sent hint') && seen.includes('empty text'))
 })
+
+test('the reply is in the language of the message, even when the wearer speaks another', () => {
+  assert.match(DRAFT_SYSTEM, /reply in the language of the last message, even when the wearer's instruction is in another language/)
+})

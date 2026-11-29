@@ -143,3 +143,14 @@ test('outbox: two flushes at once send a reply once', async () => {
   await Promise.all([box.flush(), box.flush()])
   assert.deepEqual(sent, ['On my way.'])
 })
+
+test('a sound the speech engine names in near-silence ("*crickets*", "[BLANK_AUDIO]") counts as nothing said', () => {
+  for (const heard of ['*crickets*', '*Sigh*', '[BLANK_AUDIO]', '(wind blowing)']) {
+    const r = speak(onReply(), heard)
+    assert.ok(!r.fx.some(f => f.e === 'draft' || f.e === 'send'), heard)
+    assert.equal(r.s.view, 'draft')
+  }
+  // Words around a sound still count.
+  const w = speak(onReply(), '*cough* send')
+  assert.equal(w.fx.filter(f => f.e === 'send').length, 1)
+})

@@ -206,7 +206,9 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       // Words that arrive after the wearer cancelled are dropped.
       if (!msg || !s.hearing) return { s, fx }
       s = { ...s, hearing: false }
-      const w = word(ev.text)
+      // Speech engines name sounds they hear in near-silence ("*Sigh*", "[BLANK_AUDIO]", "(crickets)"): no words were said.
+      const said = ev.text.replace(/[*[(][^*\])]*[*\])]/g, '').trim()
+      const w = word(said)
       if (s.heldFrom === 'sent') {
         if (w === 'undo') { fx.push({ e: 'undo', msg }, { e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notSent' } }); return { s: { ...s, view: 'draft', heldFrom: undefined, note: '\u0000notSent' }, fx } }
         fx.push({ e: 'resume', msg })
@@ -225,15 +227,15 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (w === 'skip') return { s: advance({ ...s, view: 'skipped' }, fx), fx }   // same as a swipe: still unread at the source
       if (w === 'back') return { s: { ...s, view: 'message' }, fx }
       // Hands-free and nothing said: back to the reply quietly, no "didn't catch that".
-      if (!ev.text.trim() && s.auto) return { s: { ...s, auto: undefined, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
-      if (!ev.text.trim()) {
+      if (!said.trim() && s.auto) return { s: { ...s, auto: undefined, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
+      if (!said.trim()) {
         fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000notHeard' } })
         return { s: { ...s, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message', note: '\u0000notHeard' }, fx }
       }
       // "say yes, 3pm": the reply is written from those words and sent (1 input); other words rewrite the reply and wait for a tap.
-      const say = ev.text.trim().match(/^say[\s,:]+(.+)$/i)
-      fx.push({ e: 'draft', msg, ask: say ? say[1] : ev.text })
-      return { s: { ...s, view: 'thinking', heard: ev.text, drafts: { ...s.drafts, [msg.id]: 'pending' }, sayAndSend: say ? msg.id : undefined }, fx }
+      const say = said.trim().match(/^say[\s,:]+(.+)$/i)
+      fx.push({ e: 'draft', msg, ask: say ? say[1] : said })
+      return { s: { ...s, view: 'thinking', heard: said, drafts: { ...s.drafts, [msg.id]: 'pending' }, sayAndSend: say ? msg.id : undefined }, fx }
     }
     case 'sent':
       // Long enough to read; longer when the reply is waiting for the signal.
