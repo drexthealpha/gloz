@@ -64,8 +64,8 @@ export function start(paired: boolean): State {
 // instruction for a new draft, which still waits for a tap or "send".
 type Said = 'send' | 'alt' | 'skip' | 'undo' | 'back'
 const WORDS: Record<string, Said> = {
-  send: 'send', yes: 'send', 'send it': 'send', next: 'alt', another: 'alt', 'next draft': 'alt', 'other one': 'alt',
-  skip: 'skip', later: 'skip', undo: 'undo', 'take it back': 'undo', "don't send": 'undo', back: 'back',
+  send: 'send', yes: 'send', 'send it': 'send', another: 'alt', 'next draft': 'alt', 'other one': 'alt', 'another one': 'alt',
+  skip: 'skip', next: 'skip', later: 'skip', undo: 'undo', 'take it back': 'undo', "don't send": 'undo', back: 'back',
   'أرسل': 'send', 'ارسل': 'send', 'بفرست': 'send', 'भेजो': 'send', 'ส่ง': 'send', 'שלח': 'send',
   '送信': 'send', '보내': 'send', '发送': 'send', '發送': 'send', 'отправь': 'send', 'отправить': 'send',
   'تخطى': 'skip', 'تخط': 'skip', 'بعدی': 'skip', 'דלג': 'skip', 'छोड़ो': 'skip', 'ข้าม': 'skip',
@@ -219,6 +219,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
         return { s: { ...s, view: 'draft', drafts: d.alts && d.alts.length > 1 ? { ...s.drafts, [msg.id]: { ...d, ...d.alts[pick], pick } } : s.drafts }, fx }
       }
       if (w === 'undo') return { s: { ...s, view: typeof s.drafts[msg.id] === 'object' ? 'draft' : 'message' }, fx }
+      // "send" said over the message itself shows the reply first: nothing goes out unseen.
+      if (w === 'send' && s.heldFrom === 'message' && typeof s.drafts[msg.id] === 'object') return { s: { ...s, view: 'draft' }, fx }
       if (w === 'send') return { s: send({ ...s, view: 'draft' }, fx), fx }
       if (w === 'skip') return { s: advance({ ...s, view: 'skipped' }, fx), fx }   // same as a swipe: still unread at the source
       if (w === 'back') return { s: { ...s, view: 'message' }, fx }
@@ -311,7 +313,12 @@ function cardOf(s: State, lang: string): Card {
     case 'listen': return { kind: 'status', text: w.listening, hint: w.done }
     case 'thinking': return { kind: 'status', text: s.hearing ? w.hearing : s.heard ? `“${s.heard}”` : w.writing, hint: w.writingHint }
     // While the reply is held, the hint offers undo first; once it went, where the wearer goes next.
-    case 'sent': return { kind: 'status', text: s.sendResult === 'sent' ? w.sent : s.sendResult === 'saved' ? w.saved : w.sending, hint: !s.sendResult ? `${w.undo} · ${s.queue.length > 1 ? w.nextSoon : w.lastOne}` : s.queue.length > 1 ? w.nextSoon : w.lastOne }
+    // While it is held, the card shows the words going out (nothing goes unseen, a spoken one included), undo beside them.
+    case 'sent': {
+      const out = msg && s.drafts[msg.id]
+      if (!s.sendResult && typeof out === 'object') return { kind: 'status', text: fit(out.gloss ?? out.text), hint: `${w.sending} ${w.undo}` }
+      return { kind: 'status', text: s.sendResult === 'sent' ? w.sent : s.sendResult === 'saved' ? w.saved : w.sending, hint: !s.sendResult ? `${w.undo} · ${s.queue.length > 1 ? w.nextSoon : w.lastOne}` : s.queue.length > 1 ? w.nextSoon : w.lastOne }
+    }
     case 'skipped': return { kind: 'status', text: w.skipped, hint: s.queue.length > 1 ? w.nextSoon : w.lastOne }
   }
   if (!msg) return { kind: 'status', text: w.empty, hint: w.checkNow }
@@ -326,14 +333,15 @@ function cardOf(s: State, lang: string): Card {
     // A reply written by the AI says so on the glasses (EU AI Act, Article 50).
     // With alternatives, which one is on screen ("2/3"), and the hint says a swipe shows another.
     const pos = d.alts && d.alts.length > 1 ? ` ${(d.pick ?? 0) + 1}/${d.alts.length}` : ''
-    const ai = d.by === 'ai' ? `AI draft${pos} · ` : pos ? `${pos.trim()} · ` : ''
+    const ai = d.by === 'ai' ? ` · AI draft${pos}` : pos ? ` · ${pos.trim()}` : ''
     const base = s.online ? (pos ? w.draftHintAlts : w.draftHint) : pos ? `${w.noSignal} · ${w.draftHintAlts}` : w.draftOffline
     const hint = d.gloss && name ? `${w.inLang(name)} ${base}` : base
     // One line of what they wrote, so the reply is read against it without going back.
-    const said = ((msg as Msg & { brief?: string }).brief ?? msg.translated ?? msg.text).replace(/\s+/g, ' ').trim()
+    // Their own words (or the translation), never an AI summary, after their name.
+    const said = (msg.translated ?? msg.text).replace(/\s+/g, ' ').trim()
     const cut = [...said].length > 40 ? `${[...said].slice(0, 39).join('').trimEnd()}…` : said
-    // The whole top line stays within 12 words: who, then as much of what they wrote as fits.
-    const pre = `↩ ${ai}${msg.from}:`
+    // The whole top line stays within 12 words: who first, then as much of what they wrote as fits.
+    const pre = `↩ ${msg.from}${ai}:`
     const line = fit(cut, Math.max(1, MAX_WORDS - countWords(pre)))
     return { kind: 'draft', head: `${pre} ${line}`, text: fit(d.gloss ?? d.text), hint, progress }
   }
@@ -343,6 +351,7 @@ function cardOf(s: State, lang: string): Card {
   const left = s.queue.length - s.at - 1
   // The sender's name is in the hint row of every page, so the text gets the whole line. A message shown in
   // translation says so beside the name: those words are an AI's, not the sender's own.
-  const from = msg.translated ? `${msg.from} · AI translation` : msg.from
-  return { kind: 'message', text: brief ? `${w.inShort} ${brief}\n${body}` : body, hint: (net ? `${from} · ${w.noSignal} · ${w.offlineHint}` : `${from} · ${msg.noReply ? 'tap: done · up: earlier part' : w.msgHint}`) + (left > 0 ? ` · ${w.more(left)}` : ''), progress }
+  const from = msg.translated ? `${msg.from} · AI translation` : brief ? `${msg.from} · AI summary` : msg.from
+  // A long message opens with the AI's one line of what it wants, then the full text; the line break sets it apart.
+  return { kind: 'message', text: brief ? `${brief}\n${body}` : body, hint: (net ? `${from} · ${w.noSignal} · ${w.offlineHint}` : `${from} · ${msg.noReply ? 'tap: done · up: earlier part' : w.msgHint}`) + (left > 0 ? ` · ${w.more(left)}` : ''), progress }
 }

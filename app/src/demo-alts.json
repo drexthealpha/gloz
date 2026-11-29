@@ -43,8 +43,8 @@
  ],
  "s4": [
   {
-   "text": "ขอบคุณ ขอเช็กตารางก่อน แล้วจะยืนยันเรื่องวันพฤหัสบดีอีกครั้ง",
-   "gloss": "Thanks. Let me check my schedule first, then I'll confirm about Thursday."
+   "text": "ขอบคุณ เช็กตารางแล้วจะยืนยันวันพฤหัสบดี",
+   "gloss": "Thanks. I'll check my schedule and confirm Thursday."
   },
   {
    "text": "ได้ วันพฤหัสบดีสะดวก",
@@ -71,16 +71,16 @@
  ],
  "s6": [
   {
-   "text": "ありがとうございます。資料を確認して、改めてご連絡します。",
-   "gloss": "Thank you. I'll look at the papers and get back to you."
+   "text": "資料を確認してご連絡します。",
+   "gloss": "I'll look at the papers and get back to you."
   },
   {
    "text": "ありがとうございます。今日中に確認します。",
    "gloss": "Thank you. I'll check them today."
   },
   {
-   "text": "ありがとうございます。会議の前に目を通します。",
-   "gloss": "Thank you. I'll read them before the meeting."
+   "text": "会議の前に読みます。",
+   "gloss": "I'll read them before the meeting."
   }
  ],
  "s7": [

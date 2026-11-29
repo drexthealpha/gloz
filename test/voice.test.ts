@@ -25,12 +25,14 @@ test('voice: "send" sends the reply on screen, like a tap', () => {
   assert.equal(r.s.view, 'sent')
 })
 
-test('voice: "next" shows the next draft, like a double tap; nothing is sent', () => {
-  const r = speak(onReply(), 'Next.')
+test('voice: "another" shows the next draft, like a double tap; nothing is sent', () => {
+  const r = speak(onReply(), 'Another.')
   assert.equal(r.s.view, 'draft')
   assert.match(card(r.s).text, /Not today/)
   assert.ok(!r.fx.some(f => f.e === 'send'))
   assert.equal(word('another'), 'alt')
+  // "next" means the next message, as on screen ("down: skip or next").
+  assert.equal(word('Next.'), 'skip')
 })
 
 test('voice: "skip" skips the message, like a swipe; it stays unread at the source', () => {
@@ -58,6 +60,14 @@ test('voice: while a reply is going out, hold and say "undo": it waits for the w
   assert.deepEqual(k.fx.filter(f => f.e === 'resume').length, 1)
   k = run(onReply(), { t: 'tap' }, { t: 'hold' }, { t: 'cancel' })
   assert.deepEqual(k.fx.filter(f => f.e === 'resume').length, 1)
+})
+
+test('voice: "send" said over the message itself shows the reply first; nothing goes out unseen', () => {
+  const s = run(onReply(), { t: 'prev' }).s
+  assert.equal(s.view, 'message')
+  const r = run(s, { t: 'hold' }, { t: 'release' }, { t: 'heard', text: 'Send' })
+  assert.equal(r.s.view, 'draft')
+  assert.ok(!r.fx.some(f => f.e === 'send'))
 })
 
 test('voice: "say yes, 3pm" writes the reply from those words and sends it: 1 input', () => {

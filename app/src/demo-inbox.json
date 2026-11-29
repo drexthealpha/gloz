@@ -55,8 +55,8 @@
   "from": "Somchai",
   "lang": "th",
   "text": "ลูกค้าขอเลื่อนการประชุมเป็นวันพฤหัสบดี สะดวกไหมครับ",
-  "draft": "ขอบคุณ ขอเช็กตารางก่อน แล้วจะยืนยันเรื่องวันพฤหัสบดีอีกครั้ง",
-  "gloss": "Thanks. Let me check my schedule first, then I'll confirm about Thursday."
+  "draft": "ขอบคุณ เช็กตารางแล้วจะยืนยันวันพฤหัสบดี",
+  "gloss": "Thanks. I'll check my schedule and confirm Thursday."
  },
  {
   "id": "s5",
@@ -75,8 +75,8 @@
   "from": "Kenji",
   "lang": "ja",
   "text": "明日の会議の資料を共有しました。ご確認をお願いします。",
-  "draft": "ありがとうございます。資料を確認して、改めてご連絡します。",
-  "gloss": "Thank you. I'll look at the papers and get back to you."
+  "draft": "資料を確認してご連絡します。",
+  "gloss": "I'll look at the papers and get back to you."
  },
  {
   "id": "s7",

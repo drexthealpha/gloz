@@ -13,12 +13,21 @@
    "ok": true
   },
   {
+   "file": "eval/voice/another.wav",
+   "said": "Another.",
+   "heard": "Another.",
+   "engine": "nearai",
+   "action": "next draft",
+   "want": "next draft",
+   "ok": true
+  },
+  {
    "file": "eval/voice/next.wav",
    "said": "Next.",
    "heard": "Next",
    "engine": "nearai",
-   "action": "next draft",
-   "want": "next draft",
+   "action": "skip",
+   "want": "skip",
    "ok": true
   },
   {
@@ -49,6 +58,6 @@
    "ok": true
   }
  ],
- "passed": 5,
- "of": 5
+ "passed": 6,
+ "of": 6
 }

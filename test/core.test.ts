@@ -28,7 +28,7 @@ test('the reply arrives with the message and one tap sends it; nothing is sent b
   assert.equal(r0.s.view, 'draft')
   assert.equal(r0.fx.length, 0)
   // One card: who, one line of what they wrote, and the reply.
-  assert.equal(card(r0.s).head, '↩ AI draft · Ana: Can we move the call to 3?')
+  assert.equal(card(r0.s).head, '↩ Ana · AI draft: Can we move the call to 3?')
   assert.match(card(r0.s).text, /Yes, 3 works/)
   const r = run(r0.s, { t: 'tap' })
   assert.deepEqual(r.fx.map(f => f.e), ['send'])
@@ -38,7 +38,7 @@ test('the reply arrives with the message and one tap sends it; nothing is sent b
 test('double tap on a reply shows the next of three, wraps round, and tap sends the one on screen; a swipe skips', () => {
   const alts = [{ text: 'Yes, 3 works.' }, { text: 'Not today, tomorrow?' }, { text: 'Which 3, am or pm?' }]
   let { s } = run(start(true), { t: 'inbox', msgs: [m('a')] }, { t: 'draft', id: 'a', draft: { text: alts[0].text, by: 'ai', alts } })
-  assert.match(card(s).head!, /^↩ AI draft 1\/3 · Ana: /)
+  assert.match(card(s).head!, /^↩ Ana · AI draft 1\/3: /)
   assert.equal(card(s).hint, 'Tap or say send · double tap: another · down: skip')
   s = run(s, { t: 'alt' }).s
   assert.equal(s.view, 'draft')
@@ -116,7 +116,7 @@ test('offline: the line says the reply is saved and waiting', () => {
 })
 
 test('unpaired glasses say what to do, never a blank screen', () => {
-  assert.match(card(start(false)).text, /phone to pair/)
+  assert.match(card(start(false)).text, /^Pair: open Gloz on your phone/)
 })
 
 const mem = () => { const d: Record<string, string> = {}; return { get: (k: string) => d[k] ?? null, set: (k: string, v: string) => { d[k] = v }, d } }
@@ -141,7 +141,7 @@ test('undo: a reply is held 2 s (the undo window on the glasses) and can be take
   // In the flow: up on "Sending…" takes the reply back to the screen; down moves on while it goes.
   let s = run(start(true), { t: 'inbox', msgs: [m('x'), m('y')] }, { t: 'draft', id: 'x', draft: { text: 'Sure', by: 'ai' } }, { t: 'tap' }).s
   assert.equal(s.view, 'sent')
-  assert.match(card(s).hint!, /^up: undo/)
+  assert.match(card(s).hint!, /up: undo/)
   const u = run(s, { t: 'prev' })
   assert.equal(u.s.view, 'draft')
   assert.deepEqual(u.fx.map(f => f.e), ['undo', 'later'])   // the later clears the "Not sent" note
@@ -194,7 +194,7 @@ test('lines stay up long enough to read', () => {
 
 test('a reply in another language shows its meaning in the wearer language, and sends the original', () => {
   let r = run(start(true), { t: 'inbox', msgs: [m('a', 'هل يمكننا؟')] }, { t: 'draft', id: 'a', draft: { text: 'نعم', gloss: 'Yes', by: 'ai', langName: 'Arabic' } as any })
-  assert.equal(card(r.s).head, '↩ AI draft · Ana: هل يمكننا؟')
+  assert.equal(card(r.s).head, '↩ Ana · AI draft: هل يمكننا؟')
   assert.equal(card(r.s).text, 'Yes')
   assert.match(card(r.s).hint!, /^Arabic: Tap or say send/)
   r = run(r.s, { t: 'tap' })
@@ -223,8 +223,9 @@ test('the glasses speak the wearer language: every word on every screen, in ten 
 test('a long message starts with one sentence saying what it wants', () => {
   const long = { ...m('a', 'x'.repeat(400)), brief: 'Priya needs your sign-off on the contract by Friday.' } as any
   const r = run(start(true), { t: 'inbox', msgs: [long] })
-  assert.match(card(r.s).text, /^In short: Priya needs your sign-off/)
-  assert.match(card(r.s, 'ja').text, /^要点:/)
+  // The AI's line comes first, set apart by a line break, and the hint marks it as the AI's.
+  assert.match(card(r.s).text, /^Priya needs your sign-off on the contract by Friday\.\n/)
+  assert.match(card(r.s).hint!, /^Ana · AI summary/)
 })
 
 import { room, roomStep, roomCard, transcript, edgeNote } from '../app/src/core/room.ts'
@@ -286,7 +287,7 @@ test('the glasses say how many messages are left, and when nothing was heard', (
   let r = run(start(true), { t: 'inbox', msgs: [m('a', 'x', 3), m('b', 'y', 2), m('c', 'z', 1)] })
   assert.match(card(r.s).hint!, /2 more$/)
   r = run(r.s, { t: 'hold' }, { t: 'release' }, { t: 'heard', text: '' })
-  assert.match(card(r.s).hint!, /Didn’t catch that$/)
+  assert.match(card(r.s).hint!, /Didn’t catch that · hold: say again$/)
   assert.ok(r.fx.some(f => f.e === 'later' && f.ev.t === 'note'))
 })
 
@@ -308,7 +309,9 @@ test('listen hint offers "earlier" only when there is an earlier line', () => {
 
 test('the send screen says Sending until the outbox answers, then Sent or Saved', () => {
   let r = run(start(true), { t: 'inbox', msgs: [m('a', 'x', 2), m('b', 'y', 1)] }, { t: 'draft', id: 'a', draft: { text: 'OK', by: 'ai' } }, { t: 'tap' })
-  assert.equal(card(r.s).text, 'Sending…')
+  // While it is held, the card shows the words going out, with Sending and undo beside them.
+  assert.equal(card(r.s).text, 'OK')
+  assert.match(card(r.s).hint!, /^Sending… up: undo/)
   assert.equal(card(run(r.s, { t: 'sent', queued: 0 }).s).text, 'Sent ✓')
   assert.match(card(run(r.s, { t: 'sent', queued: 1 }).s).text, /^Saved/)
 })

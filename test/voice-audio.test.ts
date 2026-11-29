@@ -24,9 +24,9 @@ function act(words: string, overSent: boolean) {
 }
 
 test('hands-free from recorded audio: send, next draft, skip, undo and "say ..." each work from a spoken file', () => {
-  assert.equal(res.of, 5)
-  assert.equal(res.passed, 5)
-  assert.deepEqual(res.rows.map((r: any) => r.want), ['send', 'next draft', 'skip', 'undo', 'say-and-send'])
+  assert.equal(res.of, 6)
+  assert.equal(res.passed, 6)
+  assert.deepEqual(res.rows.map((r: any) => r.want), ['send', 'next draft', 'skip', 'skip', 'undo', 'say-and-send'])
   for (const r of res.rows) {
     assert.ok(existsSync(new URL(`../${r.file}`, import.meta.url)), r.file)
     assert.equal(act(r.heard, r.want === 'undo'), r.want, `${r.file}: "${r.heard}"`)

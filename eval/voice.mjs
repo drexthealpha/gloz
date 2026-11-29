@@ -34,7 +34,7 @@ function act(words, overSent) {
   return `other (${s.view})`
 }
 
-const files = [['send.wav', 'Send.', 'send'], ['next.wav', 'Next.', 'next draft'], ['skip.wav', 'Skip.', 'skip'], ['undo.wav', 'Undo.', 'undo'], ['say.wav', 'Say yes, three PM.', 'say-and-send']]
+const files = [['send.wav', 'Send.', 'send'], ['another.wav', 'Another.', 'next draft'], ['next.wav', 'Next.', 'skip'], ['skip.wav', 'Skip.', 'skip'], ['undo.wav', 'Undo.', 'undo'], ['say.wav', 'Say yes, three PM.', 'say-and-send']]
 try {
   for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/health')).ok) break } catch {} await sleep(500) }
   const { token } = await (await fetch(base + '/pair', { method: 'POST', body: JSON.stringify({ code: '135790' }) })).json()
