@@ -15,7 +15,7 @@
     },
     {
       "name": "g2-microphone",
-      "desc": "Hears what you say while you hold the touchpad, to change a reply or to say send."
+      "desc": "Hears you while you hold the touchpad or ring, or, with Hands-free on, for 4 s after each new reply: to change a reply or send it."
     },
     {
       "name": "location",
