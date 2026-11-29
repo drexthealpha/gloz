@@ -110,7 +110,15 @@ export function drawLine(c: Card, l: Lines, i: number, opts: { pages?: boolean }
     g.fillStyle = '#bbb'
     g.direction = direction(label)
     g.textAlign = g.direction === 'rtl' ? 'right' : 'left'
-    g.fillText(label, g.direction === 'rtl' ? W - PAD : PAD, 4 + HP / 2)
+    // The label never runs off the display: cut by letters to the width, ending in "…".
+    let shown = label
+    const room = W - 2 * PAD
+    if (g.measureText(shown).width > room) {
+      const chars = [...label]
+      while (chars.length > 1 && g.measureText(chars.join('') + '…').width > room) chars.pop()
+      shown = chars.join('').trimEnd() + '…'
+    }
+    g.fillText(shown, g.direction === 'rtl' ? W - PAD : PAD, 4 + HP / 2)
     g.restore()
   }
   // Text that is too tall for the room above the hint is drawn smaller, never over it.
