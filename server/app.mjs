@@ -136,9 +136,11 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
       const ev = await nextMeeting(readCalendar, now())
       state.meets ??= {}
       if (!ev || state.meets[ev.id]) return
-      // Someone who wrote since the server started; otherwise read again from each service that can say.
-      let chat = lastChatOf(ev.who, lastFrom)
-      if (!chat) for (const c of connectors) { if (!c.lastChat) continue; try { const x = await c.lastChat(ev.who); if (x && (!chat || x.at > chat.at)) chat = x } catch {} }
+      // Read again from each service that can say (it also gives what they last wrote, for the brief); otherwise
+      // someone who wrote since the server started.
+      let chat = null
+      for (const c of connectors) { if (!c.lastChat) continue; try { const x = await c.lastChat(ev.who); if (x && (!chat || x.at > chat.at)) chat = x } catch {} }
+      chat ??= lastChatOf(ev.who, lastFrom)
       if (!chat) return
       state.meets[ev.id] = now()
       dirty = true

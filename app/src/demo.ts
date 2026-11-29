@@ -214,12 +214,15 @@ canvas.addEventListener('click', e => {
 })
 // A click still waiting to see if it is a double click goes first when another press comes.
 const flushClick = () => { if (pending) { clearTimeout(pending); pending = null; bridge.emit(CLICK) } }
-// One firm wheel movement is one swipe; small scrolls are ignored, and one swipe per 0.6 s.
-let wheelSum = 0, wheelAt = 0
+// One scroll is one swipe, however small (a single wheel notch or a short trackpad flick); one swipe per 0.6 s, so a
+// long trackpad scroll is still one. A scroll that comes after a pause starts counting afresh.
+let wheelSum = 0, wheelAt = 0, wheelLast = 0
 canvas.addEventListener('wheel', e => {
   e.preventDefault()
+  if (Date.now() - wheelLast > 300) wheelSum = 0
+  wheelLast = Date.now()
   wheelSum += e.deltaY
-  if (Math.abs(wheelSum) < 80 || Date.now() - wheelAt < 600) return
+  if (Math.abs(wheelSum) < 4 || Date.now() - wheelAt < 600) return
   flushClick()
   bridge.emit(wheelSum > 0 ? DOWN : UP)
   wheelSum = 0

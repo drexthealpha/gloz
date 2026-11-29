@@ -1,5 +1,6 @@
 // The meeting card: 10 minutes before the next Google Calendar meeting, who and when, with "On my way."
 // drafted, to send in the chat where that person last wrote to the wearer. Calendar is read only.
+import { fit, countWords, MAX_WORDS } from '../app/src/core/fit.ts'
 export const LEAD_MS = 10 * 60000
 
 // The next meeting that starts within the lead time, with the first other attendee's name; null if none.
@@ -43,11 +44,17 @@ export function sameName(name, who) {
 export const clock = at => { const d = new Date(at); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
 
 // The card as a message: from the person, in the app they wrote from, with the reply drafted.
+// The brief has two sources: the event's own first line, and what that person last wrote (read again from the
+// service for this card, shown, never stored or sent to the AI). The whole line stays within 12 words.
 export function meetingMsg(ev, chat) {
   const app = chat.source[0].toUpperCase() + chat.source.slice(1)
+  const head = `${ev.title ? `${ev.title}, ` : ''}${clock(ev.at)}${ev.brief ? ` · ${ev.brief}` : ''}`
+  const said = String(chat.last || '').replace(/\s+/g, ' ').trim()
+  const room = MAX_WORDS - countWords(head) - 2
+  const text = said && room > 0 ? `${head} · last: ${fit(said, room)}` : head
   return {
     id: `meet:${ev.id}`, source: chat.source, chat: chat.chat, from: `${ev.who} · ${app}`,
-    text: `${ev.title ? `${ev.title}, ` : ''}${clock(ev.at)}${ev.brief ? ` · ${ev.brief}` : ''}`, at: Date.now(), ref: chat.ref, meeting: true,
+    text, at: Date.now(), ref: chat.ref, meeting: true,
     pre: { text: 'On my way.', by: 'default' },
   }
 }

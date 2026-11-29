@@ -87,3 +87,13 @@ test('an event with no guest list names its person in the title ("Call with Sam"
     assert.equal(await discord().lastChat('Priya'), null)
   } finally { globalThis.fetch = realFetch; delete process.env.GLOZ_DISCORD_BOT_TOKEN; delete process.env.GLOZ_DISCORD_CHANNELS }
 })
+
+test('the meeting brief has two sources, the event and what that person last wrote, within 12 words', async () => {
+  const { countWords } = await import('../app/src/core/fit.ts')
+  const ev = { id: 'e5', title: 'Call with Sam', at: Date.parse('2026-11-28T15:00:00Z'), who: 'Sam', brief: 'Q4 numbers' }
+  const m = meetingMsg(ev, { source: 'discord', chat: 'c1', ref: { ch: 'c1', mid: 'm2' }, at: 1, last: 'Can you bring the signed pricing sheet and the draft contract for the three biggest accounts?' })
+  assert.match(m.text, /^Call with Sam, \d\d:\d\d · Q4 numbers · last: Can you/)
+  assert.ok(countWords(m.text) <= 12, m.text)
+  // No message to show: the card is the event alone.
+  assert.equal(meetingMsg(ev, { source: 'slack', chat: 'c', ref: {}, at: 1 }).text, `Call with Sam, ${clock(ev.at)} · Q4 numbers`)
+})

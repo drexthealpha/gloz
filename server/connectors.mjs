@@ -135,7 +135,7 @@ export function slack() {
         for (const m of j.messages || []) {
           if (!m.user || m.subtype || !sameName(await who(m.user), name)) continue
           const at = Number(m.ts) * 1000
-          if (!best || at > best.at) best = { source: 'slack', chat: ch, ref: { ch, ts: m.thread_ts || m.ts }, at }
+          if (!best || at > best.at) best = { source: 'slack', chat: ch, ref: { ch, ts: m.thread_ts || m.ts }, at, last: m.text || '' }
           break
         }
       }
@@ -182,7 +182,7 @@ export function discord() {
         const m = (Array.isArray(ms) ? ms : []).find(x => !x.author?.bot && sameName(x.author?.global_name || x.author?.username, name))
         if (!m) continue
         const at = Date.parse(m.timestamp)
-        if (!best || at > best.at) best = { source: 'discord', chat: ch, ref: { ch, mid: m.id }, at }
+        if (!best || at > best.at) best = { source: 'discord', chat: ch, ref: { ch, mid: m.id }, at, last: m.content || '' }
       }
       return best
     },
