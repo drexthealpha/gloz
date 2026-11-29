@@ -54,7 +54,7 @@ Messages come from **Telegram (your account or a bot, plus a daily digest of the
 
 ## For judges: where to look
 
-**Track:** 01 Messaging & News (main) and 04 AI Assistants & Work.
+**Track:** 01 Messaging & News (main) and 04 AI Assistants & Work. Of the apps Track 04 names, Gloz uses Claude (the drafts on the public server), ChatGPT and OpenRouter (either one on your own key), Google Calendar (the meeting card, and moving a meeting by voice), Gmail (replies, when switched on), Google Tasks or Notion (say a task to add it) and Notion or Google Docs (read your notes, or say a new one).
 
 | Criterion | Where to look |
 |---|---|
