@@ -60,3 +60,20 @@ test('a reply in a language the wearer does not read always comes with its meani
     assert.equal(sent.at(-1), '我上午十点到。')
   } finally { globalThis.fetch = realFetch; for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k]; Object.assign(process.env, saved) }
 })
+
+test('a reply that came back in the wearer\'s language goes out in the message\'s language, with its meaning kept', async () => {
+  const saved = { ...process.env }
+  process.env.GLOZ_OPENROUTER_KEY = 'test-only'
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body)
+    const out = /Translate/.test(body.messages[0].content) ? 'כן, נדבר בחמש.' : JSON.stringify({ reply: "Yes, let's talk at five.", alts: [], importance: 3 })
+    return new Response(JSON.stringify({ choices: [{ message: { content: out } }] }), { status: 200 })
+  }
+  try {
+    const { draft } = await import('../server/ai.mjs')
+    const d = await draft({ id: 'he1', chat: 'Team', from: 'Noa', text: 'מתי נדבר היום?' }, [], 'yes, five', 'en')
+    assert.equal(d.text, 'כן, נדבר בחמש.')
+    assert.equal(d.gloss, "Yes, let's talk at five.")
+  } finally { globalThis.fetch = realFetch; for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k]; Object.assign(process.env, saved) }
+})

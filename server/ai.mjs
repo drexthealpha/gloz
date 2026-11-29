@@ -117,7 +117,12 @@ export async function draft(msg, thread = [], askText = '', myLang = 'en') {
   }
   const j = json(out.text)
   // At most 12 words on the lens, whatever the model wrote.
-  const text = fit(String(j.reply).trim())
+  let text = fit(String(j.reply).trim())
+  // The reply goes out in the language of the message, whatever language the wearer spoke: one that came back in the
+  // wearer's language instead is translated into the message's, and what it says stays as its meaning on the lens.
+  if (lang !== myLang && guessLang(text) === myLang && guessLang(text) !== lang) {
+    try { const said = text; const t = fit(await translate(said, lang)); if (t && guessLang(t) === lang) { j.gloss = said; text = t } } catch {}
+  }
   const rl = guessLang(text)
   // A reply in a language the wearer does not read always comes with its meaning: when the model left it out, one
   // short translation of the reply itself fills it in (only the reply goes, nothing of the chat).
