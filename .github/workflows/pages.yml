@@ -25,6 +25,10 @@ jobs:
       # The phone screens with sample data, at /phone/ (pairing: ?screen=pair; settings: ?screen=settings).
       - run: npx vite build --mode check --outDir dist-demo/phone --emptyOutDir && cp dist-demo/phone/phone-check.html dist-demo/phone/index.html
         working-directory: app
+      # The demo video is a release asset (kept out of git so the repository stays small); Pages serves it at the same address.
+      - run: gh release download demo-video -p gloz-demo.mp4 -D app/dist-demo --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: app/dist-demo

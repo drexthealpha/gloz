@@ -21,3 +21,4 @@ eval/results/ci.md
 
 # The server state (pairings, sent records, sign-ins kept by the setup page): never in the repo
 server/data/
+app/demo-public/gloz-demo.mp4
