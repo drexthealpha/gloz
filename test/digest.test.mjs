@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { digestLines, digestMsg, digestDue } from '../server/digest.mjs'
+import { digestLines, digestMsgs, digestDue } from '../server/digest.mjs'
 import { countWords } from '../app/src/core/fit.ts'
 import { start, step, card } from '../app/src/core/flow.ts'
 
@@ -20,9 +20,10 @@ test('digest: one line per followed channel or community with new posts, each at
   assert.match(lines[0], /^Crypto Desk: 2 new · Bitcoin ETF inflows/)
   assert.equal(lines[1], 'Builders DAO: 1 new · Grant round two opens Monday')
   for (const l of lines) assert.ok(countWords(l) <= 12, l)
-  const m = digestMsg(groups, '2026-11-29', 5)
-  assert.deepEqual({ id: m.id, from: m.from, noReply: m.noReply }, { id: 'digest:2026-11-29', from: 'Telegram digest', noReply: true })
-  assert.equal(digestMsg([{ name: 'Quiet', posts: [] }], 'd'), null)
+  // One card per channel: one thing on the lens at a time.
+  const ms = digestMsgs(groups, '2026-11-29', 5)
+  assert.deepEqual(ms.map(m => [m.id, m.from, m.noReply]), [['digest:2026-11-29:0', 'Telegram digest 1/2', true], ['digest:2026-11-29:1', 'Telegram digest 2/2', true]])
+  assert.deepEqual(digestMsgs([{ name: 'Quiet', posts: [] }], 'd'), [])
 })
 
 test('digest: due once a day from the digest hour', () => {
@@ -46,18 +47,18 @@ test('digest: the server puts the card in the inbox once a day, with no reply dr
   await app.pollOnce(); await app.pollOnce()
   const r = await call('/inbox?after=0&lang=en', null, token)
   app.server.close()
-  const d = r.msgs.filter(m => m.id === 'digest:2026-11-29')
-  assert.equal(d.length, 1)
+  const d = r.msgs.filter(m => m.id.startsWith('digest:2026-11-29'))
+  assert.equal(d.length, 2)
   assert.equal(d[0].noReply, true)
   assert.equal(asked, 1)
   assert.equal(drafts, 0)
 })
 
 test('digest: on the glasses it is read, not answered; a tap moves on, and no draft is asked for', () => {
-  const m = { ...digestMsg(groups, 'd', 1), source: 'telegram' }
+  const m = { ...digestMsgs(groups, 'd', 1)[0], source: 'telegram' }
   let r = step(start(true), { t: 'inbox', msgs: [m, { id: 'b', source: 'telegram', chat: 'c', from: 'Sam', text: 'hi', at: 0 }] })
   assert.ok(!r.fx.some(f => f.e === 'draft'))
-  assert.match(card(r.s).hint, /^Telegram digest · tap: done/)
+  assert.match(card(r.s).hint, /^Telegram digest 1\/2 · tap: done/)
   r = step(r.s, { t: 'tap' })
   assert.equal(r.s.queue[r.s.at].id, 'b')
   assert.ok(!r.fx.some(f => f.e === 'send'))

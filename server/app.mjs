@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { MODES } from './modes/index.mjs'
 import { nextMeeting, lastChatOf, meetingMsg } from './meeting.mjs'
-import { digestMsg, digestDue } from './digest.mjs'
+import { digestMsgs, digestDue } from './digest.mjs'
 import { googleToken } from './modes/dash.mjs'
 import { createSetup } from './setup.mjs'
 
@@ -136,7 +136,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
     if (!day) return
     state.digestDay = day
     dirty = true
-    try { const m = digestMsg(await tg.digest(now() - 24 * 3600000), day, now()); if (m) add(m) } catch (e) { health.errors.digest = String(e.message || e) }
+    try { for (const m of digestMsgs(await tg.digest(now() - 24 * 3600000), day, now())) add(m) } catch (e) { health.errors.digest = String(e.message || e) }
   }
   let meetCheckedAt = 0
   async function meetingCard() {
