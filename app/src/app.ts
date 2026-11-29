@@ -1,4 +1,5 @@
 // Runs Gloz: wires the flow to the glasses, the backend and the outbox.
+import { loud } from './core/loud.ts'
 import { doubleTap } from './core/back.ts'
 import { shows } from './core/chats.ts'
 import type { EvenAppBridge } from '@evenrealities/even_hub_sdk'
@@ -36,11 +37,6 @@ const PIECE = 4 * 32000
 
 // Loudness of 16-bit PCM; below this a piece is silence and is not sent
 // (Whisper writes words like "you" for silence).
-function loud(parts: Uint8Array[]): boolean {
-  let sum = 0, n = 0
-  for (const p of parts) { const v = new DataView(p.buffer, p.byteOffset, p.byteLength); for (let i = 0; i + 1 < p.length; i += 2) { const x = v.getInt16(i, true); sum += x * x; n++ } }
-  return n > 0 && Math.sqrt(sum / n) > 250
-}
 
 export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?: (s: State, settings: Settings) => void) {
   let api = api0

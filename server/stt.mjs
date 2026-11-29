@@ -29,7 +29,20 @@ export function pcmToFloat(buf) {
   return out
 }
 
+// Quiet speech (a far microphone) is raised so its loudest point is near full scale, at most 16 times:
+// speech engines mishear faint words. Loud audio is left as it is.
+export function level(pcm) {
+  let peak = 0
+  for (let i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)))
+  const gain = peak ? Math.min(16, 29000 / peak) : 1
+  if (gain <= 1.05) return pcm
+  const out = Buffer.alloc(pcm.length - (pcm.length % 2))
+  for (let i = 0; i + 1 < pcm.length; i += 2) out.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(pcm.readInt16LE(i) * gain))), i)
+  return out
+}
+
 function wav(pcm) {
+  pcm = level(pcm)
   const h = Buffer.alloc(44)
   h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVE', 8); h.write('fmt ', 12)
   h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(16000, 24)

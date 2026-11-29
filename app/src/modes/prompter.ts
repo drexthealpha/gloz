@@ -1,5 +1,6 @@
 // Teleprompter: the wearer's script one line at a time. It follows the wearer's voice: every 1.5 s the
 // last 3 s of speech go to the server, which says where in the script the wearer is.
+import { loud } from '../core/loud.ts'
 import type { AppEntry, Mode, ModeCtx } from './types.ts'
 import type { Card } from '../core/types.ts'
 import { b64, joinPcm, type Doc } from './notes.ts'
@@ -29,11 +30,6 @@ const RATE = 32000             // bytes a second: 16 kHz, 16-bit mono
 const HEAR = 3 * RATE          // each request carries the last 3 s
 const EVERY = 1.5 * RATE       // and goes out every 1.5 s of new sound
 
-function loud(parts: Uint8Array[]): boolean {
-  let sum = 0, n = 0
-  for (const p of parts) { const v = new DataView(p.buffer, p.byteOffset, p.byteLength); for (let i = 0; i + 1 < p.length; i += 2) { const x = v.getInt16(i, true); sum += x * x; n++ } }
-  return n > 0 && Math.sqrt(sum / n) > 250
-}
 
 type View = 'loading' | 'error' | 'pick' | 'script'
 

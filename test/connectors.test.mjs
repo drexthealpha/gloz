@@ -275,3 +275,13 @@ test('a Google sign-in for the calendar alone does not start the Gmail reader; G
   assert.equal((await load()).gmail().name, 'gmail')
   delete process.env.GLOZ_GMAIL
 })
+
+test('quiet speech is raised before it goes to the speech engine; loud speech is left as it is', async () => {
+  const { level } = await import('../server/stt.mjs')
+  const quiet = Buffer.alloc(8); [100, -200, 50, 0].forEach((x, i) => quiet.writeInt16LE(x, i * 2))
+  const up = level(quiet)
+  assert.deepEqual([0, 1, 2, 3].map(i => up.readInt16LE(i * 2)), [1600, -3200, 800, 0])   // at most 16 times
+  const loudPcm = Buffer.alloc(4); loudPcm.writeInt16LE(30000, 0); loudPcm.writeInt16LE(-5, 2)
+  assert.equal(level(loudPcm), loudPcm)
+  assert.equal(level(Buffer.alloc(6)).length, 6)   // silence: nothing to raise
+})
