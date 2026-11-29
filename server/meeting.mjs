@@ -11,7 +11,9 @@ export async function nextMeeting(get, now = Date.now()) {
     const at = Date.parse(e.start?.dateTime || '')
     if (!at || at < now) continue
     const other = (e.attendees || []).find(a => !a.self && !a.resource)
-    const who = other ? (other.displayName || String(other.email || '').split('@')[0]) : ''
+    // Who: the first other guest; with no guest list, the name after "with" in the title ("Call with Sam").
+    const named = String(e.summary || '').match(/\bwith\s+(\p{L}[\p{L}'’-]*(?:\s+\p{Lu}[\p{L}'’-]*)?)/u)?.[1] || ''
+    const who = other ? (other.displayName || String(other.email || '').split('@')[0]) : named
     // A short brief: the first line of the event's own description, a few words at most.
     const line = String(e.description || '').replace(/<[^>]*>/g, '\n').split(/[\r\n]+/).map(x => x.trim()).find(Boolean) || ''
     const brief = [...line].length > 60 ? [...line].slice(0, 59).join('') + '…' : line
@@ -29,6 +31,12 @@ export function lastChatOf(who, seen) {
     if ((n === want || n.split(/\s+/)[0] === first) && (!best || c.at > best.at)) best = c
   }
   return best
+}
+
+// The same name test, for a sender name from a chat service.
+export function sameName(name, who) {
+  const a = String(name || '').toLowerCase().trim(), b = String(who || '').toLowerCase().trim()
+  return !!a && !!b && (a === b || a.split(/\s+/)[0] === b.split(/\s+/)[0])
 }
 
 // "15:00", in the server's clock, as the card shows it.

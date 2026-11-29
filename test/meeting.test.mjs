@@ -65,3 +65,25 @@ test('the meeting card carries a short brief: the first line of the event descri
   const plain = await nextMeeting(async () => ({ items: [{ id: 'e3', summary: 'Sync', start: { dateTime: '2026-11-28T15:00:00Z' }, attendees: [{ displayName: 'Ana' }] }] }), now)
   assert.equal(plain.brief, '')
 })
+
+test('an event with no guest list names its person in the title ("Call with Sam"), and that chat is read again from the service', async () => {
+  const now = Date.parse('2026-11-28T14:50:00Z')
+  const ev = await nextMeeting(async () => ({ items: [{ id: 'e3', summary: 'Call with Sam', start: { dateTime: '2026-11-28T15:00:00Z' } }] }), now)
+  assert.equal(ev.who, 'Sam')
+  assert.equal(await nextMeeting(async () => ({ items: [{ id: 'e4', summary: 'Focus time', start: { dateTime: '2026-11-28T15:00:00Z' } }] }), now), null)
+  // Discord: the newest message by that person in the picked channels; bots and others are passed over.
+  process.env.GLOZ_DISCORD_BOT_TOKEN = 'test-only'
+  process.env.GLOZ_DISCORD_CHANNELS = 'c1'
+  const realFetch = globalThis.fetch
+  globalThis.fetch = async url => new Response(JSON.stringify(String(url).includes('/channels/c1/messages') ? [
+    { id: 'm3', timestamp: '2026-11-28T14:40:00Z', author: { username: 'gloz', bot: true } },
+    { id: 'm2', timestamp: '2026-11-28T14:30:00Z', author: { global_name: 'Sam Lee' } },
+    { id: 'm1', timestamp: '2026-11-28T14:00:00Z', author: { global_name: 'Ana' } },
+  ] : []), { status: 200 })
+  try {
+    const { discord } = await import('../server/connectors.mjs')
+    const chat = await discord().lastChat('Sam')
+    assert.deepEqual({ source: chat.source, ref: chat.ref }, { source: 'discord', ref: { ch: 'c1', mid: 'm2' } })
+    assert.equal(await discord().lastChat('Priya'), null)
+  } finally { globalThis.fetch = realFetch; delete process.env.GLOZ_DISCORD_BOT_TOKEN; delete process.env.GLOZ_DISCORD_CHANNELS }
+})

@@ -127,6 +127,20 @@ export function slack() {
       const j = await getJSON('https://slack.com/api/chat.postMessage', { method: 'POST', headers: h, body: JSON.stringify({ channel: msg.ref.ch, thread_ts: msg.ref.ts, text, metadata }) })
       if (!j.ok) throw new Error(`slack ${j.error}`)
     },
+    // The chat where this person last wrote, read again from Slack when the meeting card needs it (nothing is kept).
+    async lastChat(name) {
+      let best = null
+      for (const ch of channels) {
+        const j = await getJSON(`https://slack.com/api/conversations.history?channel=${ch}&limit=50`, { headers: h })
+        for (const m of j.messages || []) {
+          if (!m.user || m.subtype || !sameName(await who(m.user), name)) continue
+          const at = Number(m.ts) * 1000
+          if (!best || at > best.at) best = { source: 'slack', chat: ch, ref: { ch, ts: m.thread_ts || m.ts }, at }
+          break
+        }
+      }
+      return best
+    },
     async read(msg) {
       await getJSON('https://slack.com/api/conversations.mark', { method: 'POST', headers: h, body: JSON.stringify({ channel: msg.ref.ch, ts: msg.ref.ts }) }).catch(() => {})
     },
@@ -159,6 +173,18 @@ export function discord() {
       // The bot posts under its own name, so the reply says whose it is (GLOZ_OWNER_NAME).
       const content = `${text}\n(from ${env.GLOZ_OWNER_NAME || 'the wearer'} via G2)`
       await getJSON(`https://discord.com/api/v10/channels/${msg.ref.ch}/messages`, { method: 'POST', headers: h, body: JSON.stringify({ content, message_reference: { message_id: msg.ref.mid } }) })
+    },
+    // The chat where this person last wrote, read again from Discord when the meeting card needs it (nothing is kept).
+    async lastChat(name) {
+      let best = null
+      for (const ch of channels) {
+        const ms = await getJSON(`https://discord.com/api/v10/channels/${ch}/messages?limit=50`, { headers: h })
+        const m = (Array.isArray(ms) ? ms : []).find(x => !x.author?.bot && sameName(x.author?.global_name || x.author?.username, name))
+        if (!m) continue
+        const at = Date.parse(m.timestamp)
+        if (!best || at > best.at) best = { source: 'discord', chat: ch, ref: { ch, mid: m.id }, at }
+      }
+      return best
     },
     async read() {},
   }
@@ -218,6 +244,7 @@ export function gmail() {
 // The same 10 sample messages as the live demo, for trying Gloz in the simulator
 // before any service is connected. Replies are written to the log, not sent anywhere.
 import { readFileSync } from 'node:fs'
+import { sameName } from './meeting.mjs'
 export function sample() {
   if (env.GLOZ_SAMPLE !== '1') return null
   let given = false
