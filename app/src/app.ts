@@ -93,7 +93,9 @@ export async function runGloz(bridge: EvenAppBridge, api0: Api | null, onState?:
     { const k = `${s.view}:${s.queue[s.at]?.id ?? ''}`; if (k !== cardKey) { cardKey = k; cardAt = Date.now() } }
     if (home() || saying) { g.show(homeCard()); onState?.(saying ? { ...s, view: 'listen' } : s, settings); return }
     if (active) { const c = active.card(), h = fade(c.hint); g.show(toolNote ? { ...c, hint: toolNote } : c.hint?.includes('double tap') || knows('double tap') ? { ...c, hint: h } : { ...c, hint: h, back: 'double tap: back' }); onState?.(s, settings); return }
-    g.show(r.on ? { ...roomCard(r, settings.myLang), ...(roomNote ? { text: roomNote } : quiet && !r.paused && !r.lines.length ? { text: words(settings.myLang).nothingHeardYet } : {}) } : card(s, settings.myLang))
+    // Where the words are typed (the web demo has no microphone), the lens says so while it waits for them.
+    const typedWait = (api as { typed?: boolean } | null)?.typed && s.view === 'thinking' && s.hearing
+    g.show(r.on ? { ...roomCard(r, settings.myLang), ...(roomNote ? { text: roomNote } : quiet && !r.paused && !r.lines.length ? { text: words(settings.myLang).nothingHeardYet } : {}) } : typedWait ? { kind: 'status', text: 'Type your words below', hint: 'up: back' } : card(s, settings.myLang))
     onState?.(s, settings)
   }
 
