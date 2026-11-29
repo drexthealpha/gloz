@@ -95,7 +95,7 @@ function advance(s: State, fx: Effect[]): State {
 // Ask for the draft as soon as a message is on screen, so it is ready by the tap.
 function prefetch(s: State, fx: Effect[]): State {
   const msg = current(s)
-  if (!msg || s.drafts[msg.id]) return s
+  if (!msg || s.drafts[msg.id] || msg.noReply) return s
   fx.push({ e: 'draft', msg })
   return { ...s, drafts: { ...s.drafts, [msg.id]: 'pending' } }
 }
@@ -134,6 +134,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
     case 'tap':
       if (s.view === 'empty' || s.view === 'pair') return { s, fx: [{ e: 'refresh' }] }
       if (!msg) return { s, fx }
+      // A card to read, not answer (the digest): a tap means "done", on to the next.
+      if (s.view === 'message' && msg.noReply) return { s: advance({ ...s, view: 'skipped' }, fx), fx }
       if (s.view === 'message') {
         const d = s.drafts[msg.id]
         if (d === 'failed' || d === undefined) { fx.push({ e: 'draft', msg }); return { s: { ...s, view: 'thinking', drafts: { ...s.drafts, [msg.id]: 'pending' } }, fx } }
@@ -332,5 +334,5 @@ function cardOf(s: State, lang: string): Card {
   // The sender's name is in the hint row of every page, so the text gets the whole line. A message shown in
   // translation says so beside the name: those words are an AI's, not the sender's own.
   const from = msg.translated ? `${msg.from} · AI translation` : msg.from
-  return { kind: 'message', text: brief ? `${w.inShort} ${brief}\n${body}` : body, hint: (net ? `${from} · ${w.noSignal} · ${w.offlineHint}` : `${from} · ${w.msgHint}`) + (left > 0 ? ` · ${w.more(left)}` : ''), progress }
+  return { kind: 'message', text: brief ? `${w.inShort} ${brief}\n${body}` : body, hint: (net ? `${from} · ${w.noSignal} · ${w.offlineHint}` : `${from} · ${msg.noReply ? 'tap: done · up: earlier part' : w.msgHint}`) + (left > 0 ? ` · ${w.more(left)}` : ''), progress }
 }

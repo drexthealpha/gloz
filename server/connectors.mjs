@@ -84,6 +84,21 @@ export function telegramAccount() {
     async poll() { await connect(); const q = queue; queue = []; return q },
     async send(msg, text) { await connect(); await client.sendMessage(msg.ref.chat, { message: text, replyTo: msg.ref.mid }) },
     async read(msg) { await connect(); await client.markAsRead(msg.ref.chat, msg.ref.mid).catch(() => {}) },
+    // The digest: channels and communities (supergroups) the wearer follows, newest posts since `since`, read from
+    // Telegram now. GLOZ_TELEGRAM_DIGEST names them (ids or @names); otherwise those with unread posts, 5 at most.
+    async digest(since) {
+      await connect()
+      const pick = list(env.GLOZ_TELEGRAM_DIGEST)
+      const all = (await client.getDialogs({ limit: 100 })).filter(d => d.isChannel)
+      const want = pick.length ? all.filter(d => pick.includes(String(d.id)) || pick.includes(`@${d.entity?.username}`)) : all.filter(d => d.unreadCount > 0)
+      const out = []
+      for (const d of want.sort((a, b) => (b.unreadCount || 0) - (a.unreadCount || 0)).slice(0, 5)) {
+        const ms = await client.getMessages(d.entity, { limit: 20 })
+        const posts = ms.filter(m => m.message && m.date * 1000 > since).map(m => m.message)
+        if (posts.length) out.push({ name: d.title, posts })
+      }
+      return out
+    },
   }
 }
 

@@ -14,6 +14,7 @@ import { readFileSync, writeFileSync, mkdirSync, renameSync } from 'node:fs'
 import { join } from 'node:path'
 import { MODES } from './modes/index.mjs'
 import { nextMeeting, lastChatOf, meetingMsg } from './meeting.mjs'
+import { digestMsg, digestDue } from './digest.mjs'
 import { googleToken } from './modes/dash.mjs'
 import { createSetup } from './setup.mjs'
 
@@ -85,7 +86,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
     const t = threads.get(key) || []
     t.push({ id: m.id, from: m.from, text: m.text })
     threads.set(key, t.slice(-10))
-    if (ai.ready() && !m.pre) early.set(m.id, { lang: wearerLang, draft: draftFor(m, wearerLang) })
+    if (ai.ready() && !m.pre && !m.noReply) early.set(m.id, { lang: wearerLang, draft: draftFor(m, wearerLang) })
     if (!m.meeting) lastFrom.set(m.from, { source: m.source, chat: m.chat, ref: m.ref, at: m.at })
   }
 
@@ -120,6 +121,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
       try { for (const m of await c.poll()) add(m); delete health.errors[c.name] } catch (e) { health.errors[c.name] = String(e.message || e) }
     }
     await meetingCard()
+    await digestCard()
     prune()
     saveIfChanged()
   }
@@ -127,6 +129,15 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
   // chat where that person last wrote. Read only; checked once a minute.
   // Read at each check, so a Google sign-in on the setup page takes effect at once.
   const googleCalendar = async url => { const r = await fetch(url, { headers: { authorization: `Bearer ${await googleToken(process.env)}` }, signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error(`calendar ${r.status}`); return r.json() }
+  // Once a day (from GLOZ_DIGEST_HOUR, 8 by default), the digest of followed Telegram channels and communities.
+  async function digestCard() {
+    const tg = connectors.find(c => c.digest)
+    const day = tg && digestDue(now(), state.digestDay, Number(process.env.GLOZ_DIGEST_HOUR || 8))
+    if (!day) return
+    state.digestDay = day
+    dirty = true
+    try { const m = digestMsg(await tg.digest(now() - 24 * 3600000), day, now()); if (m) add(m) } catch (e) { health.errors.digest = String(e.message || e) }
+  }
   let meetCheckedAt = 0
   async function meetingCard() {
     const readCalendar = calendar || (process.env.GLOZ_GOOGLE_REFRESH_TOKEN ? googleCalendar : null)
@@ -262,7 +273,7 @@ export function createApp({ connectors: given = [], makeConnectors = null, setup
       const m = msgs.get(ready[i].id), d = drafts[i] || (m.meeting ? { ...m.pre, score: 5 } : undefined)
       // The meaning comes from the same call; a separate translation only when that call gave none.
       const translated = tr ? (d?.meaning ?? await cached(`${m.id}|${lang}`, () => ai.translate(m.text, lang))) : undefined
-      out.push({ id: m.id, source: m.source, chat: m.chat, from: m.from, text: m.text, at: m.at, translated, brief: [...m.text].length > 280 ? d?.line : undefined, score: d?.score, draft: d })
+      out.push({ id: m.id, source: m.source, chat: m.chat, from: m.from, text: m.text, at: m.at, ...(m.noReply ? { noReply: true } : {}), translated, brief: [...m.text].length > 280 ? d?.line : undefined, score: d?.score, draft: d })
     }
     // Most pressing first, then newest.
     for (const m of out) if (arrivedAt.has(m.id)) { keep(book.shown, now() - arrivedAt.get(m.id)); arrivedAt.delete(m.id) }
