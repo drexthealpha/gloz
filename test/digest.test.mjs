@@ -63,3 +63,11 @@ test('digest: on the glasses it is read, not answered; a tap moves on, and no dr
   assert.equal(r.s.queue[r.s.at].id, 'b')
   assert.ok(!r.fx.some(f => f.e === 'send'))
 })
+
+test('digest: holding on a card meant to be read does not start a reply', () => {
+  const m = { ...digestMsgs(groups, 'd', 1)[0], source: 'telegram' }
+  const r0 = step(start(true), { t: 'inbox', msgs: [m] })
+  const r = step(r0.s, { t: 'hold' })
+  assert.ok(!r.fx.some(f => f.e === 'mic' || f.e === 'draft'))
+  assert.equal(r.s.view, 'message')
+})

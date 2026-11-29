@@ -192,7 +192,8 @@ export function step(s: State, ev: Event): { s: State; fx: Effect[] } {
       if (s.view === 'message') { fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000firstPart' } }); return { s: { ...s, note: '\u0000firstPart' }, fx } }
       return { s, fx }
     case 'hold':
-      if (!msg || s.view === 'empty') { fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000nothingToReply' } }); return { s: { ...s, note: '\u0000nothingToReply' }, fx } }
+      // A card to read, not answer (the digest): holding does not start a reply.
+      if (!msg || s.view === 'empty' || (msg.noReply && s.view === 'message')) { fx.push({ e: 'later', ms: 3500, ev: { t: 'note', text: '', was: '\u0000nothingToReply' } }); return { s: { ...s, note: '\u0000nothingToReply' }, fx } }
       // Hold while a reply is going out: it waits, and "undo" takes it back.
       if (s.view === 'sent' && !s.sendResult) { fx.push({ e: 'pause', msg }, { e: 'mic', on: true }); return { s: { ...s, view: 'listen', heard: undefined, heldFrom: 'sent' }, fx } }
       if (s.view === 'sent' || s.view === 'skipped') return { s, fx }
