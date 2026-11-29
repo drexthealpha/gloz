@@ -1,4 +1,4 @@
 {
- "seconds": 88,
- "measured": "ffprobe on the demo-video release asset (out/video-final/gloz-demo4.mp4)"
+ "seconds": 103,
+ "measured": "ffprobe on the demo-video release asset: the 88 s cut plus the 15 s voice clip (scripts/voice-clip.mjs)"
 }
