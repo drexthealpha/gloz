@@ -15,7 +15,8 @@ const sha = s => createHash('sha256').update(String(s)).digest('hex')
 const same = (a, b) => timingSafeEqual(Buffer.from(sha(a)), Buffer.from(sha(b)))
 export const SECRET_KEYS = ['GLOZ_TELEGRAM_SESSION', 'GLOZ_SLACK_TOKEN', 'GLOZ_SLACK_CHANNELS', 'GLOZ_DISCORD_CHANNELS', 'GLOZ_GOOGLE_REFRESH_TOKEN']
 const SLACK_SCOPES = 'channels:history,groups:history,im:history,mpim:history,channels:read,groups:read,im:read,mpim:read,channels:write,groups:write,im:write,mpim:write,chat:write,users:read'
-const GOOGLE_SCOPES = ['calendar.events'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ')
+// Calendar (the meeting card, and moving a meeting by voice) and Gmail (reading and replying to mail).
+const GOOGLE_SCOPES = ['calendar.events', 'gmail.modify'].map(s => 'https://www.googleapis.com/auth/' + s).join(' ')
 
 // state.secrets: what the sign-ins gave back. Applied to env at start and on every change, so the connectors
 // (which read env) use them; reconnect() rebuilds the connectors.
@@ -117,6 +118,8 @@ export function createSetup({ state, save, env = process.env, reconnect = () => 
       const j = await r.json()
       if (!j.refresh_token) return [400, 'Google gave no sign-in to keep. Start again from the setup page.', 'text/plain; charset=utf-8']
       keep('GLOZ_GOOGLE_REFRESH_TOKEN', j.refresh_token)
+      // Mail permission granted: the Gmail reader is switched on with it.
+      if (String(j.scope || '').includes('gmail')) keep('GLOZ_GMAIL', '1')
       return [302, '/setup#google']
     },
     // The chats to read: Slack channels the wearer is in, Discord channels the bot can see.

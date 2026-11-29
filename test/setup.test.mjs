@@ -57,7 +57,7 @@ test('setup: Sign in with Slack and with Google go to the services themselves an
   const fetchFn = async (url, opts) => {
     asked.push({ url, body: String(opts?.body || '') })
     if (url.includes('slack.com/api/oauth.v2.access')) return { json: async () => ({ ok: true, authed_user: { access_token: 'xoxp-test' } }) }
-    if (url.includes('oauth2.googleapis.com/token')) return { json: async () => ({ refresh_token: 'g-refresh' }) }
+    if (url.includes('oauth2.googleapis.com/token')) return { json: async () => ({ refresh_token: 'g-refresh', scope: 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.modify' }) }
     throw new Error('unexpected ' + url)
   }
   const s = await boot({ fetchFn })
@@ -77,9 +77,11 @@ test('setup: Sign in with Slack and with Google go to the services themselves an
     assert.equal((await s.get(`/setup/slack/done?code=c1&state=${st}`)).status, 400, 'a return is used once')
     assert.equal((await s.get('/setup/google/done?code=c&state=forged')).status, 400)
     const g = new URL((await s.get(`/setup/google?c=${s.code}`)).location)
-    assert.equal(g.searchParams.get('scope'), 'https://www.googleapis.com/auth/calendar.events')
+    assert.equal(g.searchParams.get('scope'), 'https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.modify')
     assert.equal((await s.get(`/setup/google/done?code=c2&state=${g.searchParams.get('state')}`)).status, 302)
     assert.equal(process.env.GLOZ_GOOGLE_REFRESH_TOKEN, 'g-refresh')
+    // Mail was granted with it, so the Gmail reader is switched on.
+    assert.equal(process.env.GLOZ_GMAIL, '1')
     const st2 = (await s.post('/setup/status')).json
     assert.deepEqual([st2.slack, st2.google, st2.discordAddBot], [true, true, 'https://discord.com/oauth2/authorize?client_id=99&scope=bot&permissions=68608'])
     assert.equal(st2.pairCode, s.app.pairCode())
