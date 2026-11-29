@@ -35,6 +35,7 @@ export function mountControls() {
         <Button id="lower" variant="outline" className={big}>Move text lower</Button>
         <Button id="net" variant="outline" className={toggle} aria-pressed="false">Cut the phone's signal</Button>
         <Button id="apps" variant="outline" className={big} hidden>Back to the list</Button>
+        <Button id="handsfree" variant="outline" className={toggle} aria-pressed="false">Hands-free</Button>
         <Button id="mute" variant="outline" className={big}>Mute this chat</Button>
         <Button id="unmute" variant="outline" className={big} hidden>Unmute all chats</Button>
       </div>

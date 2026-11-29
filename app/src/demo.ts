@@ -296,6 +296,10 @@ net.onclick = () => {
   gloz.check()
 }
 
+// Hands-free is the glasses menu item of the same name: after each new reply Gloz listens by itself (here the words are
+// typed in the box that opens), so "send", "next" or "skip" act with no click on the glasses.
+const handsFree = document.getElementById('handsfree') as HTMLButtonElement
+handsFree.onclick = () => { bridge.menu(9); const on = handsFree.getAttribute('aria-pressed') !== 'true'; handsFree.setAttribute('aria-pressed', String(on)); handsFree.textContent = on ? 'Hands-free: on' : 'Hands-free' }
 // Mute and unmute are the glasses menu items of the same names.
 const mute = document.getElementById('mute') as HTMLButtonElement
 const unmute = document.getElementById('unmute') as HTMLButtonElement
